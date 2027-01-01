@@ -1,3 +1,9 @@
+# v0.74, 1 Jan 2027
+
+Films in the U.S. public domain no longer get a price: 27 by age (up to 1931) and 4 whose copyright was not renewed. A new button lists them, and the list grows every January 1.
+
+---
+
 # v0.73, 1 Jan 2027
 
 The galaxy is wider and looser: neighbors sit more than twice as far apart, and the crowded middle is spread out. On an upright phone it stands on its side.

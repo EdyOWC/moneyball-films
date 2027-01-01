@@ -69,12 +69,15 @@ css+='''
 
   #aboutBox .tmdb { margin-top: 14px; font-size: 10.5px; color: var(--muted); }
   #ver { color: #475569; }
-  #risingBtn { display: none; margin-top: 8px; padding: 7px 12px; border: 1px solid rgba(74,222,128,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #86efac; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; }
+  #lists { display: flex; gap: 8px; width: max-content; margin-top: 8px; pointer-events: none; }
+  #risingBtn { display: none; padding: 7px 12px; border: 1px solid rgba(74,222,128,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #86efac; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; }
+  #pdBtn { padding: 7px 12px; border: 1px solid rgba(125,211,252,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #bae6fd; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; } #pdBtn:hover { border-color: #7dd3fc; color: #e0f2fe; }
+  #pdList .ride b { color: #bae6fd !important; } #costBox.free .value { color: #7dd3fc; } #costBox.free .label { color: #7dd3fc; } #costBox.free .disclaimer { display: none; }
   #risingBtn:hover { border-color: #4ade80; color: #bbf7d0; }
-  #risingBox { position: relative; width: min(560px, calc(100vw - 28px)); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  #risingBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
-  #risingBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
-  #risingBox .ride { border-top-color: var(--line); } #risingBox .ride b { color: #86efac; white-space: nowrap; }
+  .listBox { position: relative; width: min(560px, calc(100vw - 28px)); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .listBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
+  .listBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
+  .listBox .ride { border-top-color: var(--line); } .listBox .ride b { color: #86efac; white-space: nowrap; }
   body:has(.overlay.open) #zHint, body:has(.overlay.open) #cHint { display: none !important; }
   #risingWhen { margin-top: 16px !important; font-size: 10.5px !important; }
   #costBox .scope { margin-top: 2px; font-size: 10.5px; line-height: 1.5; color: #a7b4c6; }
@@ -142,20 +145,29 @@ sub(r'(<div class="disclaimer">.*?</div>\s*</div>)\s*<button id="modalRemove">.*
 sub(r'(<p class="aboutCredit">.*?</p>)',re.search(r'<p class="aboutCredit">.*?</p>',body,re.S).group(0)+'\n      <p class="tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>')
 sub(r'<div id="gate">.*?(?=<div id="status">)',''); sub(r'<div id="statusPct">0%</div>',''); sub(r'<div id="statusSub"></div>','')
 sub(r'<div class="fill" id="filmFill"></div>','')
-sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.73</div>')
-sub(r'<div id="vsResults"></div>','<div id="vsResults"></div>\n    <button id="risingBtn">▲ Rising now</button>')
+sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.74</div>')
+sub(r'<div id="vsResults"></div>','<div id="vsResults"></div>\n    <div id="lists"><button id="risingBtn">▲ Rising now</button><button id="pdBtn">Public domain</button></div>')
 sub(r'(<div class="value" id="mCost"></div>)','<div class="value" id="mCost"></div>\n        <div class="scope">Assumes a non-exclusive license for 1 year in one small market, such as Israel</div>')
 sub(r'(<div><dt>Star power ★</dt><dd id="mStar"></dd></div>)','<div><dt>Star power ★</dt><dd id="mStar"></dd></div>\n        <div id="mAwardsRow" style="grid-column:1/-1"><dt>Major awards</dt><dd id="mAwards"></dd></div>')
 sub(r'<div id="costBox">','<div id="mUp"></div>\n      <div id="costBox">')
 sub(r'\(which has no public API\)\.</div>','(which has no public API). Relevance compares the last week of Wikipedia readers with the usual level.</div>')
 sub(r'<dt>Adjusted to 2026 \(3%/yr\)</dt>','<dt>In today\'s money (3%/yr)</dt>')
 sub(r'(<div class="overlay" id="aboutOverlay">)','''<div class="overlay" id="risingOverlay">
-  <div id="risingBox">
+  <div class="listBox" id="risingBox">
     <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
     <h2 class="display">Rising now</h2>
     <p>When people suddenly read about someone, competition for their films is likely to grow. This is our estimate of what that does to a price, not market data. Each day the map compares the last week of Wikipedia readers with the usual level: twice the readers adds 30%, ten times the readers doubles the estimate.</p>
     <div id="risingList"></div>
     <p id="risingWhen"></p>
+  </div>
+</div>
+
+<div class="overlay" id="pdOverlay">
+  <div class="listBox">
+    <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
+    <h2 class="display">Public domain</h2>
+    <p>These films are free to show, copy and adapt in the United States: no license, no fee. The list grows every January 1. Other countries have their own rules, and a restoration, a new score or new subtitles can have rights of their own, so check each film before using it.</p>
+    <div id="pdList"></div>
   </div>
 </div>
 

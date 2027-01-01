@@ -87,7 +87,20 @@ function whyUp(n) {
   return (u.died ? `${who.title} died on ${longDate(u.died)}. ` : '') + `Wikipedia readers of ${u.via || n.type === 'person' ? who.title : 'this film'}: ${u.peak > u.times * 1.3 ? `up to ${timesText(u.peak)} the usual recently, ${timesText(u.times)} this week` : `${timesText(u.times)} the usual this week`}.`;
 }
 
+/* ---------- public domain in the United States ----------
+   A film is free there from January 1 of the 96th year after its release, so this list grows by itself every January.
+   LAPSED lost its copyright earlier, by a missing renewal. PARTLY did too, but its story or music is still protected, so it keeps a price. */
+const LAPSED = new Set([3085, 20246, 32574, 10165]);      // His Girl Friday, The Stranger, Meet John Doe, Fear and Desire
+const PARTLY = new Set([4808, 1585]);                     // Charade, It's a Wonderful Life
+const aged = (m) => m.year && TARGET_YEAR - m.year >= 96;
+const isPublic = (m) => isFilm(m) && !!(aged(m) || LAPSED.has(m.id));
+function publicCost(m) {
+  return { mode: 'public', value: 1500, text: 'Public domain',          // the value only ranks it among the picks; it is never shown
+    note: (aged(m) ? `Released in ${m.year}, so its U.S. copyright has ended.` : 'Its U.S. copyright was never renewed.') + ' No license is needed there. A restoration, a new score or new subtitles can still have rights of their own.' };
+}
+
 function vodCost(m) {
+  if (isPublic(m)) return publicCost(m);
   const c = baseCost(m), x = rising.get(m)?.x || 1;
   if (x === 1 || !c.value) return c;
   return { ...c, value: c.value * x, text: money(c.value * x), usual: c.text, x, note: c.note.replace(/( \+ \$[\d,]+ anchor-adjacency bonus)?$/, '') + (c.note.includes('anchor-adjacency') ? c.note.match(/ \+ \$[\d,]+ anchor-adjacency bonus$/)[0] : '') + `, all × ${x} relevance` };
@@ -463,7 +476,7 @@ function hoverCard(n) {
   $('hcTitle').textContent = n.title;
   $('hcYear').textContent = isFilm(n) ? n.year || 'TBA' : '';
   let s;
-  if (isFilm(n)) { const c = vodCost(n); s = `${TIER[n.type].label} · ${n.links.length} link${n.links.length === 1 ? '' : 's'} · ★${n.star ? n.star.toFixed(1) : '—'} · ${c.mode === 'theatrical' ? 'theatrical window, not for sale' : 'est. ' + c.text}`; }
+  if (isFilm(n)) { const c = vodCost(n); s = `${TIER[n.type].label} · ${n.links.length} link${n.links.length === 1 ? '' : 's'} · ★${n.star ? n.star.toFixed(1) : '—'} · ${c.mode === 'theatrical' ? 'theatrical window, not for sale' : c.mode === 'public' ? 'public domain in the U.S.' : 'est. ' + c.text}`; }
   else s = `${TIER[n.type].label}${n.author ? ' · ' + n.author : ''} · ${films}${n.type === 'person' ? ' · ' + roleOf(n) : ''}`;
   $('hcSub').textContent = s; $('hcSub').style.color = TIER[n.type].color;
   hc.style.display = 'block';
@@ -706,7 +719,11 @@ async function openCard(n) {
     $('mInflated').textContent = n.budget && n.year ? money(n.budget * 1.03 ** Math.max(0, TARGET_YEAR - n.year)) : '—';
     $('mCast').textContent = '—';
     $('mAwards').textContent = prizes[n.id]?.[1] || ''; $('mAwardsRow').style.display = prizes[n.id] ? '' : 'none';
-    $('mCost').textContent = c.text; $('mFormula').textContent = c.note; document.querySelector('#costBox .scope').style.display = c.mode === 'catalogue' ? '' : 'none';
+    $('mCost').textContent = c.text; $('mFormula').textContent = c.note + (PARTLY.has(n.id) ? '. The film itself lost its U.S. copyright, but its story and music are still protected.' : '');
+    const scope = document.querySelector('#costBox .scope'), free = c.mode === 'public';
+    scope.style.display = c.mode === 'catalogue' || free ? '' : 'none';
+    scope.textContent = free ? 'In the United States. Other countries have their own rules, so check before showing it elsewhere' : 'Assumes a non-exclusive license for 1 year in one small market, such as Israel';
+    $('costBox').classList.toggle('free', free); document.querySelector('#costBox .label').textContent = free ? 'License' : 'Est. VOD acquisition cost';
   }
   const u = rising.get(n), c2 = film && u ? vodCost(n) : null;
   $('mUp').style.display = u ? '' : 'none';
@@ -734,14 +751,21 @@ $('kbdBtn').onclick = () => $('kbdOverlay').classList.add('open');
 $('risingBtn').onclick = () => {
   const row = (n) => { const u = rising.get(n), c = isFilm(n) ? vodCost(n) : null;
     return `<button class="ride" data-id="${esc(n.id)}"><span>${esc(n.title)} <i>${esc(isFilm(n) ? n.year || '' : roleOf(n))}</i></span><em>${esc(whyUp(n))}</em><b>${c?.value ? esc(c.text) : ''} ▲${Math.round((u.x - 1) * 100)}%</b></button>`; };
-  const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
+  const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && !isPublic(n) && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
   const mixed = films.filter(([, u]) => { const k = u.via?.id || Math.random(); return (seen[k] = (seen[k] || 0) + 1) <= 3; }).slice(0, 10).map(([n]) => n);
   const who = [...hot].filter((n) => n.type === 'person').slice(0, 8);
   $('risingList').innerHTML = (who.length ? '<div class="cardHead">People</div>' + who.map(row).join('') : '') + (mixed.length ? '<div class="cardHead">Films whose estimate is up</div>' + mixed.map(row).join('') : '');
   $('risingWhen').textContent = `Updated ${longDate(risingDate)}`;
   $('risingOverlay').classList.add('open'); $('risingBox').scrollTop = 0;
 };
-$('risingList').addEventListener('click', (e) => {
+$('pdBtn').onclick = () => {
+  const list = nodes.filter(isPublic).sort((a, b) => b.vote - a.vote);
+  const row = (n) => `<button class="ride" data-id="${esc(n.id)}"><span>${esc(n.title)} <i>${n.year}</i></span><em>${aged(n) ? (TARGET_YEAR - n.year === 96 ? `New: free in the U.S. since January 1, ${TARGET_YEAR}` : 'Copyright ended') : 'Copyright not renewed'}</em><b>★ ${n.vote.toFixed(1)}</b></button>`;
+  const fresh = list.filter((n) => TARGET_YEAR - n.year === 96), rest = list.filter((n) => !fresh.includes(n));
+  $('pdList').innerHTML = (fresh.length ? `<div class="cardHead">New in ${TARGET_YEAR}</div>` + fresh.map(row).join('') : '') + `<div class="cardHead">${fresh.length ? 'Earlier' : 'Films'}</div>` + rest.map(row).join('');
+  $('pdOverlay').classList.add('open'); $('pdOverlay').firstElementChild.scrollTop = 0;
+};
+for (const id of ['risingList', 'pdList']) $(id).addEventListener('click', (e) => {
   const b = e.target.closest('[data-id]'), n = b && nodes.find((x) => String(x.id) === b.dataset.id); if (!n) return;
   closeOverlays(); Object.assign(cam, { x: n.x, y: n.y, k: Math.max(cam.k, 1.2) }); view.touch(); openCard(n);
 });

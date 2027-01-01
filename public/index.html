@@ -385,12 +385,15 @@
 
   #aboutBox .tmdb { margin-top: 14px; font-size: 10.5px; color: var(--muted); }
   #ver { color: #475569; }
-  #risingBtn { display: none; margin-top: 8px; padding: 7px 12px; border: 1px solid rgba(74,222,128,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #86efac; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; }
+  #lists { display: flex; gap: 8px; width: max-content; margin-top: 8px; pointer-events: none; }
+  #risingBtn { display: none; padding: 7px 12px; border: 1px solid rgba(74,222,128,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #86efac; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; }
+  #pdBtn { padding: 7px 12px; border: 1px solid rgba(125,211,252,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #bae6fd; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; } #pdBtn:hover { border-color: #7dd3fc; color: #e0f2fe; }
+  #pdList .ride b { color: #bae6fd !important; } #costBox.free .value { color: #7dd3fc; } #costBox.free .label { color: #7dd3fc; } #costBox.free .disclaimer { display: none; }
   #risingBtn:hover { border-color: #4ade80; color: #bbf7d0; }
-  #risingBox { position: relative; width: min(560px, calc(100vw - 28px)); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  #risingBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
-  #risingBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
-  #risingBox .ride { border-top-color: var(--line); } #risingBox .ride b { color: #86efac; white-space: nowrap; }
+  .listBox { position: relative; width: min(560px, calc(100vw - 28px)); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .listBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
+  .listBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
+  .listBox .ride { border-top-color: var(--line); } .listBox .ride b { color: #86efac; white-space: nowrap; }
   body:has(.overlay.open) #zHint, body:has(.overlay.open) #cHint { display: none !important; }
   #risingWhen { margin-top: 16px !important; font-size: 10.5px !important; }
   #costBox .scope { margin-top: 2px; font-size: 10.5px; line-height: 1.5; color: #a7b4c6; }
@@ -473,7 +476,7 @@
       </button>
     </div>
     <div id="vsResults"></div>
-    <button id="risingBtn">▲ Rising now</button>
+    <div id="lists"><button id="risingBtn">▲ Rising now</button><button id="pdBtn">Public domain</button></div>
     <div id="vsPathBox">
       <input id="vsPathB" type="text" placeholder="…connected to (second entity)" autocomplete="off" spellcheck="false" />
       <div class="pathBtnRow">
@@ -550,12 +553,21 @@
 
 <!-- ═══ ABOUT BOX — Oded: write your explanation inside #aboutContent ═══ -->
 <div class="overlay" id="risingOverlay">
-  <div id="risingBox">
+  <div class="listBox" id="risingBox">
     <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
     <h2 class="display">Rising now</h2>
     <p>When people suddenly read about someone, competition for their films is likely to grow. This is our estimate of what that does to a price, not market data. Each day the map compares the last week of Wikipedia readers with the usual level: twice the readers adds 30%, ten times the readers doubles the estimate.</p>
     <div id="risingList"></div>
     <p id="risingWhen"></p>
+  </div>
+</div>
+
+<div class="overlay" id="pdOverlay">
+  <div class="listBox">
+    <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
+    <h2 class="display">Public domain</h2>
+    <p>These films are free to show, copy and adapt in the United States: no license, no fee. The list grows every January 1. Other countries have their own rules, and a restoration, a new score or new subtitles can have rights of their own, so check each film before using it.</p>
+    <div id="pdList"></div>
   </div>
 </div>
 
@@ -597,7 +609,7 @@
   <div id="statusText">Threading the reel…</div>
   
 </div>
-<div id="ver">v0.73</div>
+<div id="ver">v0.74</div>
 <div id="errToast"></div>
 
 
@@ -691,7 +703,20 @@ function whyUp(n) {
   return (u.died ? `${who.title} died on ${longDate(u.died)}. ` : '') + `Wikipedia readers of ${u.via || n.type === 'person' ? who.title : 'this film'}: ${u.peak > u.times * 1.3 ? `up to ${timesText(u.peak)} the usual recently, ${timesText(u.times)} this week` : `${timesText(u.times)} the usual this week`}.`;
 }
 
+/* ---------- public domain in the United States ----------
+   A film is free there from January 1 of the 96th year after its release, so this list grows by itself every January.
+   LAPSED lost its copyright earlier, by a missing renewal. PARTLY did too, but its story or music is still protected, so it keeps a price. */
+const LAPSED = new Set([3085, 20246, 32574, 10165]);      // His Girl Friday, The Stranger, Meet John Doe, Fear and Desire
+const PARTLY = new Set([4808, 1585]);                     // Charade, It's a Wonderful Life
+const aged = (m) => m.year && TARGET_YEAR - m.year >= 96;
+const isPublic = (m) => isFilm(m) && !!(aged(m) || LAPSED.has(m.id));
+function publicCost(m) {
+  return { mode: 'public', value: 1500, text: 'Public domain',          // the value only ranks it among the picks; it is never shown
+    note: (aged(m) ? `Released in ${m.year}, so its U.S. copyright has ended.` : 'Its U.S. copyright was never renewed.') + ' No license is needed there. A restoration, a new score or new subtitles can still have rights of their own.' };
+}
+
 function vodCost(m) {
+  if (isPublic(m)) return publicCost(m);
   const c = baseCost(m), x = rising.get(m)?.x || 1;
   if (x === 1 || !c.value) return c;
   return { ...c, value: c.value * x, text: money(c.value * x), usual: c.text, x, note: c.note.replace(/( \+ \$[\d,]+ anchor-adjacency bonus)?$/, '') + (c.note.includes('anchor-adjacency') ? c.note.match(/ \+ \$[\d,]+ anchor-adjacency bonus$/)[0] : '') + `, all × ${x} relevance` };
@@ -1067,7 +1092,7 @@ function hoverCard(n) {
   $('hcTitle').textContent = n.title;
   $('hcYear').textContent = isFilm(n) ? n.year || 'TBA' : '';
   let s;
-  if (isFilm(n)) { const c = vodCost(n); s = `${TIER[n.type].label} · ${n.links.length} link${n.links.length === 1 ? '' : 's'} · ★${n.star ? n.star.toFixed(1) : '—'} · ${c.mode === 'theatrical' ? 'theatrical window, not for sale' : 'est. ' + c.text}`; }
+  if (isFilm(n)) { const c = vodCost(n); s = `${TIER[n.type].label} · ${n.links.length} link${n.links.length === 1 ? '' : 's'} · ★${n.star ? n.star.toFixed(1) : '—'} · ${c.mode === 'theatrical' ? 'theatrical window, not for sale' : c.mode === 'public' ? 'public domain in the U.S.' : 'est. ' + c.text}`; }
   else s = `${TIER[n.type].label}${n.author ? ' · ' + n.author : ''} · ${films}${n.type === 'person' ? ' · ' + roleOf(n) : ''}`;
   $('hcSub').textContent = s; $('hcSub').style.color = TIER[n.type].color;
   hc.style.display = 'block';
@@ -1310,7 +1335,11 @@ async function openCard(n) {
     $('mInflated').textContent = n.budget && n.year ? money(n.budget * 1.03 ** Math.max(0, TARGET_YEAR - n.year)) : '—';
     $('mCast').textContent = '—';
     $('mAwards').textContent = prizes[n.id]?.[1] || ''; $('mAwardsRow').style.display = prizes[n.id] ? '' : 'none';
-    $('mCost').textContent = c.text; $('mFormula').textContent = c.note; document.querySelector('#costBox .scope').style.display = c.mode === 'catalogue' ? '' : 'none';
+    $('mCost').textContent = c.text; $('mFormula').textContent = c.note + (PARTLY.has(n.id) ? '. The film itself lost its U.S. copyright, but its story and music are still protected.' : '');
+    const scope = document.querySelector('#costBox .scope'), free = c.mode === 'public';
+    scope.style.display = c.mode === 'catalogue' || free ? '' : 'none';
+    scope.textContent = free ? 'In the United States. Other countries have their own rules, so check before showing it elsewhere' : 'Assumes a non-exclusive license for 1 year in one small market, such as Israel';
+    $('costBox').classList.toggle('free', free); document.querySelector('#costBox .label').textContent = free ? 'License' : 'Est. VOD acquisition cost';
   }
   const u = rising.get(n), c2 = film && u ? vodCost(n) : null;
   $('mUp').style.display = u ? '' : 'none';
@@ -1338,14 +1367,21 @@ $('kbdBtn').onclick = () => $('kbdOverlay').classList.add('open');
 $('risingBtn').onclick = () => {
   const row = (n) => { const u = rising.get(n), c = isFilm(n) ? vodCost(n) : null;
     return `<button class="ride" data-id="${esc(n.id)}"><span>${esc(n.title)} <i>${esc(isFilm(n) ? n.year || '' : roleOf(n))}</i></span><em>${esc(whyUp(n))}</em><b>${c?.value ? esc(c.text) : ''} ▲${Math.round((u.x - 1) * 100)}%</b></button>`; };
-  const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
+  const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && !isPublic(n) && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
   const mixed = films.filter(([, u]) => { const k = u.via?.id || Math.random(); return (seen[k] = (seen[k] || 0) + 1) <= 3; }).slice(0, 10).map(([n]) => n);
   const who = [...hot].filter((n) => n.type === 'person').slice(0, 8);
   $('risingList').innerHTML = (who.length ? '<div class="cardHead">People</div>' + who.map(row).join('') : '') + (mixed.length ? '<div class="cardHead">Films whose estimate is up</div>' + mixed.map(row).join('') : '');
   $('risingWhen').textContent = `Updated ${longDate(risingDate)}`;
   $('risingOverlay').classList.add('open'); $('risingBox').scrollTop = 0;
 };
-$('risingList').addEventListener('click', (e) => {
+$('pdBtn').onclick = () => {
+  const list = nodes.filter(isPublic).sort((a, b) => b.vote - a.vote);
+  const row = (n) => `<button class="ride" data-id="${esc(n.id)}"><span>${esc(n.title)} <i>${n.year}</i></span><em>${aged(n) ? (TARGET_YEAR - n.year === 96 ? `New: free in the U.S. since January 1, ${TARGET_YEAR}` : 'Copyright ended') : 'Copyright not renewed'}</em><b>★ ${n.vote.toFixed(1)}</b></button>`;
+  const fresh = list.filter((n) => TARGET_YEAR - n.year === 96), rest = list.filter((n) => !fresh.includes(n));
+  $('pdList').innerHTML = (fresh.length ? `<div class="cardHead">New in ${TARGET_YEAR}</div>` + fresh.map(row).join('') : '') + `<div class="cardHead">${fresh.length ? 'Earlier' : 'Films'}</div>` + rest.map(row).join('');
+  $('pdOverlay').classList.add('open'); $('pdOverlay').firstElementChild.scrollTop = 0;
+};
+for (const id of ['risingList', 'pdList']) $(id).addEventListener('click', (e) => {
   const b = e.target.closest('[data-id]'), n = b && nodes.find((x) => String(x.id) === b.dataset.id); if (!n) return;
   closeOverlays(); Object.assign(cam, { x: n.x, y: n.y, k: Math.max(cam.k, 1.2) }); view.touch(); openCard(n);
 });

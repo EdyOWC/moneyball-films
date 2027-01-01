@@ -21,6 +21,15 @@ Two checks run before anything is shown. A renamed article is added up with its 
 
 Once a person has about 4 times the usual readers, it reaches their films: 80% for directors and lead actors, 30% to 50% for other roles. It fades over a few weeks. These are design choices, not market data, and sit at the top of the functions `multiplier`, `measure` (tools/relevance.mjs) and `PULL` (tools/app.js).
 
+## Public domain
+Films that are free in the United States have no price. The card says "Public domain", and the button of that name lists them all.
+
+- By age: 96 years after the release year, on January 1. This updates itself every year.
+- By a missing renewal: the list `LAPSED` in `tools/app.js`, each one checked against a source.
+- `PARTLY` holds films that lost their copyright while the story or the music is still protected. They keep a price.
+
+This is about the United States only, and it is not legal advice.
+
 ## Awards
 Collected from Wikidata once a month by `tools/awards.mjs`, and added to the estimate:
 
