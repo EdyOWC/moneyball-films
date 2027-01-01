@@ -7,7 +7,7 @@ import fs from 'node:fs';
 
 const at = (p) => new URL(p, import.meta.url);
 const UA = process.env.MBF_UA || 'MoneyBallFilms/1.0 (https://moneyballfilms.com; https://github.com/EdyOWC/moneyball-films)';
-const WD = process.env.MBF_WD || 'https://query.wikidata.org/sparql', PV = process.env.MBF_PV || 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user';
+const WD = process.env.MBF_WD || 'https://query.wikidata.org/sparql', WP = process.env.MBF_WP || 'https://en.wikipedia.org/w/api.php', PV = process.env.MBF_PV || 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user';
 const PER_MINUTE = +(process.env.MBF_RATE || 150);               // Wikimedia allows 200 to an identified client
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const day = (d) => new Date(d).toISOString().slice(0, 10);
@@ -46,6 +46,21 @@ async function articles() {
   return out;
 }
 
+/* ---------- two checks before anything is said out loud ---------- */
+const bare = (s) => s.replace(/\s*\([^)]*\)$/, '');
+/** Older names of the same article. A renamed page starts from zero and would look like a sudden sensation. */
+async function oldNames(title) {
+  const j = await get(`${WP}?${new URLSearchParams({ action: 'query', prop: 'redirects', titles: title, rdlimit: '500', rdnamespace: '0', format: 'json', formatversion: '2' })}`);
+  return (j?.query?.pages?.[0]?.redirects || []).map((x) => x.title).filter((x) => bare(x) === bare(title)).slice(0, 8);
+}
+/** A death is only mentioned when Wikidata has the date, it is not brand new, and Wikipedia no longer lists the person among the living. */
+async function reallyDied(title, died) {
+  if (now - Date.parse(died) < 2 * 864e5) return false;
+  const j = await get(`${WP}?${new URLSearchParams({ action: 'query', prop: 'categories', titles: title, clcategories: 'Category:Living people|Category:2026 deaths|Category:2027 deaths|Category:2028 deaths|Category:2029 deaths|Category:2030 deaths', redirects: '1', format: 'json', formatversion: '2' })}`);
+  const c = (j?.query?.pages?.[0]?.categories || []).map((x) => x.title);
+  return !c.includes('Category:Living people') && c.includes(`Category:${died.slice(0, 4)} deaths`);
+}
+
 /* ---------- attention now against attention as usual ---------- */
 const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
@@ -67,19 +82,32 @@ async function main() {
   const list = Object.entries(art); console.log(list.length, 'of', people.length + films.length, 'have an article');
 
   const from = day(now - 185 * 864e5).replaceAll('-', ''), to = day(now - 864e5).replaceAll('-', '');
-  const up = {}; let i = 0, done = 0, missing = 0;
+  const up = {}; let i = 0, done = 0, missing = 0, renamed = 0;
   const gap = 60000 / PER_MINUTE; let next = Date.now();
+  const turn = async () => { const at = next = Math.max(next + gap, Date.now()); await wait(at - Date.now()); };
+  const read = async (title) => { await turn(); const j = await get(`${PV}/${encodeURIComponent(title.replaceAll(' ', '_'))}/daily/${from}/${to}`); return new Map((j?.items || []).map((x) => [x.timestamp.slice(0, 8), x.views])); };
+  const series = (maps) => { const days = []; for (let t = now - 185 * 864e5; t <= now - 864e5; t += 864e5) days.push(day(t).replaceAll('-', ''));
+    const last = days.findLastIndex((d) => maps.some((m) => m.has(d))); return days.slice(0, last + 1).map((d) => maps.reduce((s, m) => s + (m.get(d) || 0), 0)); };
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (i < list.length) {
       const [id, [title, died]] = list[i++];
-      const turn = next = Math.max(next + gap, Date.now()); await wait(turn - Date.now());
-      const j = await get(`${PV}/${encodeURIComponent(title.replaceAll(' ', '_'))}/daily/${from}/${to}`).catch(() => (missing++, null));
-      if (++done % 500 === 0) console.log(done, 'read');
-      const m = j && measure(j.items.map((x) => x.views)); if (!m) continue;
-      const x = multiplier(m.times), gone = died && now - Date.parse(died) < 90 * 864e5 && Date.parse(died) <= now ? died : 0;
-      if (x > 1 && (m.views >= 100 || gone)) up[id] = [+x.toFixed(2), +m.now.toFixed(1), +m.peak.toFixed(1), Math.round(m.views), gone];
+      try {
+        const own = await read(title); if (++done % 500 === 0) console.log(done, 'read');
+        if (!own.size) continue;
+        let m = measure(series([own])); if (!m || multiplier(m.times) === 1) continue;
+        if (m.peak >= 4) {
+          await turn(); const names = await oldNames(title), more = [];
+          for (const n of names) more.push(await read(n));
+          if (more.length) { const before = m.times; m = measure(series([own, ...more])); if (m.times < before / 2) renamed++; }
+        }
+        const x = multiplier(m.times); if (x === 1) continue;
+        let gone = 0;
+        if (died && now - Date.parse(died) < 90 * 864e5 && Date.parse(died) <= now && m.peak >= 4) { await turn(); if (await reallyDied(title, died)) gone = died; }
+        if (m.views >= 100 || gone) up[id] = [+x.toFixed(2), +m.now.toFixed(1), +m.peak.toFixed(1), Math.round(m.views), gone];
+      } catch { missing++; }
     }
   }));
+  console.log(renamed, 'were only renamed');
   if (missing > list.length * 0.2) throw new Error(`too many articles did not answer (${missing})`);
   const sorted = Object.fromEntries(Object.entries(up).sort((a, b) => b[1][0] - a[1][0]));
   fs.writeFileSync(at('../public/data/relevance.json'), JSON.stringify({ date: day(now), up: sorted }).replaceAll('],', '],\n') + '\n');
