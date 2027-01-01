@@ -597,7 +597,7 @@
   <div id="statusText">Threading the reel…</div>
   
 </div>
-<div id="ver">v0.71</div>
+<div id="ver">v0.72</div>
 <div id="errToast"></div>
 
 
@@ -697,7 +697,7 @@ function vodCost(m) {
   return { ...c, value: c.value * x, text: money(c.value * x), usual: c.text, x, note: c.note.replace(/( \+ \$[\d,]+ anchor-adjacency bonus)?$/, '') + (c.note.includes('anchor-adjacency') ? c.note.match(/ \+ \$[\d,]+ anchor-adjacency bonus$/)[0] : '') + `, all × ${x} relevance` };
 }
 function baseCost(m) {
-  const BASE = 10000, ANCHOR_BONUS = 5000, WINDOW_DAYS = 270;
+  const BASE = 5000, ANCHOR_BONUS = 2500, WINDOW_DAYS = 270;
   const r2 = (x) => +x.toFixed(2), prize = prizes[m.id]?.[0] || 1, won = prize > 1 ? ` × ${prize} awards` : '';
   if (m.type === 'anchor') {
     const days = m.date ? (Date.now() - new Date(m.date)) / 864e5 : -Infinity;
@@ -1270,7 +1270,7 @@ function ridesFor(a) {
     for (const { n: f, r: r2 } of neighbours(m)) add(f, Math.min(W8[r], W8[r2]) + 0.4 * Math.max(W8[r], W8[r2]), m.title + (m.type === 'franchise_hub' ? ' franchise' : m.type === 'topic_hub' ? ' theme' : m.type === 'location_hub' ? ' setting' : ''));
   }
   return [...seen.values()].map((x) => ({ ...x, cost: vodCost(x.f) }))
-    .map((x) => ({ ...x, rank: x.score * (rising.get(x.f)?.x || 1) * (prizes[x.f.id]?.[0] || 1) * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
+    .map((x) => ({ ...x, rank: x.score * (rising.get(x.f)?.x || 1) * (prizes[x.f.id]?.[0] || 1) * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 5000) })).sort((x, y) => y.rank - x.rank)
     .filter(function (x) { this[x.via] = (this[x.via] || 0) + 1; return this[x.via] <= 2; }, {}).slice(0, RIDES);   // a mix, not one person's whole filmography
 }
 async function openCard(n) {

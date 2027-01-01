@@ -1,3 +1,10 @@
+# v0.72, 1 Jan 2027
+
+The base price went from $10,000 to $5,000, and the bonus per blockbuster link from $5,000 to $2,500, so every catalogue estimate is half of what it was.
+Neither old number had a source. Published ranges for small territories run from about $1,000 to $20,000 per title, and the old median of about $20,000 was at the top of that.
+
+---
+
 # v0.71, 1 Jan 2027
 
 Major awards now count in the estimate, for 454 films (weights in README.md). The card lists them and says what license the price assumes.

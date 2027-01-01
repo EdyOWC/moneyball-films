@@ -142,7 +142,7 @@ sub(r'(<div class="disclaimer">.*?</div>\s*</div>)\s*<button id="modalRemove">.*
 sub(r'(<p class="aboutCredit">.*?</p>)',re.search(r'<p class="aboutCredit">.*?</p>',body,re.S).group(0)+'\n      <p class="tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>')
 sub(r'<div id="gate">.*?(?=<div id="status">)',''); sub(r'<div id="statusPct">0%</div>',''); sub(r'<div id="statusSub"></div>','')
 sub(r'<div class="fill" id="filmFill"></div>','')
-sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.71</div>')
+sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.72</div>')
 sub(r'<div id="vsResults"></div>','<div id="vsResults"></div>\n    <button id="risingBtn">▲ Rising now</button>')
 sub(r'(<div class="value" id="mCost"></div>)','<div class="value" id="mCost"></div>\n        <div class="scope">Assumes a non-exclusive license for 1 year in one small market, such as Israel</div>')
 sub(r'(<div><dt>Star power ★</dt><dd id="mStar"></dd></div>)','<div><dt>Star power ★</dt><dd id="mStar"></dd></div>\n        <div id="mAwardsRow" style="grid-column:1/-1"><dt>Major awards</dt><dd id="mAwards"></dd></div>')
