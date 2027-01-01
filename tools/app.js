@@ -2,7 +2,7 @@
 /* =========================================================================
    MoneyBall Films
    The galaxy is laid out in advance (tools/sim.mjs), so a visitor's browser
-   only has to draw it. Data lives in /data; editing goes through /api.
+   only has to draw it. Data lives in /data. Nothing runs on a server.
    ========================================================================= */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,11 +56,42 @@ const roleOf = (n) => REASON[n.role]?.role || 'Person';
 const kindOf = (n) => (n.type === 'person' ? roleOf(n) : isFilm(n) ? (n.year || 'TBA') : TIER[n.type].label.split(' ·')[0]);
 
 /* ---------- economics ---------- */
-const TARGET_YEAR = 2026;
+const TARGET_YEAR = new Date().getFullYear();
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const money = (n) => usd.format(Math.round(n));
 
+/* ---------- relevance: who and what is being read about far more than usual ---------- */
+let rising = new Map();          // node -> { x: price multiplier, times the usual readers now, at the peak, views a day, died, via }
+const PULL = { director: 0.8, cast: 0.8, screenwriter: 0.5, composer: 0.4, cinematographer: 0.4, producer: 0.3 };   // how much of a person's moment reaches their films
+const longDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+function applyRelevance(d) {
+  rising = new Map();
+  for (const [id, [x, times, peak, views, died]] of Object.entries(d.up)) { const n = byId.get(/^\d+$/.test(id) ? +id : id); if (n) rising.set(n, { x, times, peak, views, died, via: null }); }
+  for (const [p, u] of [...rising]) if (p.type === 'person') for (const l of p.links) {
+    const f = l.s === p ? l.t : l.s, x = 1 + (u.x - 1) * (PULL[l.r] || 0), had = rising.get(f);
+    if (isFilm(f) && x >= 1.1 && (!had || x > had.x)) rising.set(f, { x: +x.toFixed(2), times: u.times, peak: u.peak, views: u.views, died: u.died, via: p });
+  }
+  hot = new Set([...rising].filter(([n, u]) => !u.via && shownAsHot(n, u)).sort((a, b) => b[1].x - a[1].x || b[1].views - a[1].views).slice(0, 24).map(([n]) => n));
+  risingDate = d.date;
+  $('risingBtn').style.display = rising.size ? 'block' : 'none';
+  view.touch();
+}
+let hot = new Set(), risingDate = '';
+const shownAsHot = (n, u) => u.x >= 1.3 && u.views >= 300;
+const timesText = (t) => (t >= 10 ? Math.round(t) : t.toFixed(1)) + '×';
+/** One plain sentence on why this is up. */
+function whyUp(n) {
+  const u = rising.get(n); if (!u) return '';
+  const who = u.via || n;
+  return (u.died ? `${who.title} died on ${longDate(u.died)}. ` : '') + `Wikipedia readers of ${u.via || n.type === 'person' ? who.title : 'this film'}: ${u.peak > u.times * 1.3 ? `up to ${timesText(u.peak)} the usual recently, ${timesText(u.times)} this week` : `${timesText(u.times)} the usual this week`}.`;
+}
+
 function vodCost(m) {
+  const c = baseCost(m), x = rising.get(m)?.x || 1;
+  if (x === 1 || !c.value) return c;
+  return { ...c, value: c.value * x, text: money(c.value * x), usual: c.text, x, note: c.note.replace(/( \+ \$[\d,]+ anchor-adjacency bonus)?$/, '') + (c.note.includes('anchor-adjacency') ? c.note.match(/ \+ \$[\d,]+ anchor-adjacency bonus$/)[0] : '') + `, all × ${x} relevance` };
+}
+function baseCost(m) {
   const BASE = 10000, ANCHOR_BONUS = 5000, WINDOW_DAYS = 270;
   const r2 = (x) => +x.toFixed(2);
   if (m.type === 'anchor') {
@@ -185,7 +216,7 @@ const hiddenTiers = new Set(), hiddenReasons = new Set();
 const shown = (n) => !hiddenTiers.has(n.type);
 const linkShown = (l) => !hiddenReasons.has(l.r) && shown(l.s) && shown(l.t);
 
-let hover = null, near = new Set(), path = null, glow = null, linkFirst = null;
+let hover = null, near = new Set(), path = null, glow = null;
 const lit = (n) => (path ? path.nodes.has(n) : hover ? n === hover || near.has(n) : true);
 
 function draw() {
@@ -238,9 +269,13 @@ function draw() {
     if (!shown(n)) return;
     const [hw, hh] = halfSize(n), x = n.sx, y = n.sy;
     if (x + hw < -20 || x - hw > W + 20 || y + hh < -20 || y - hh > H + 40) return;
-    const strong = n === hover || n === glow || n === linkFirst, c = n === linkFirst ? '#38bdf8' : TIER[n.type].color;
+    const strong = n === hover || n === glow, c = TIER[n.type].color;
     const a = lit(n) || strong ? 1 : 0.16;
     ctx.globalAlpha = a;
+    if (hot.has(n) && a === 1 && !strong) {                         // in the news: a green ring of light
+      const g = Math.max(hh * 2.2, 13), gr = ctx.createRadialGradient(x, y, hh * 0.4, x, y, g);
+      gr.addColorStop(0, '#4ade80aa'); gr.addColorStop(1, '#4ade8000'); ctx.fillStyle = gr; ctx.fillRect(x - g, y - g, g * 2, g * 2);
+    }
     if ((n.type === 'anchor' && a === 1) || strong) {
       const g = Math.min(hh * (strong ? 2.6 : 2.1), hh + (strong ? 46 : 26));
       const gr = ctx.createRadialGradient(x, y, hh * 0.5, x, y, g);
@@ -260,8 +295,8 @@ function draw() {
     ctx.globalAlpha = 1;
 
     const big = hh > (isFilm(n) ? 26 : 15);
-    if (strong || big || (n.type === 'anchor' && a === 1) || (focus && a === 1 && (path || near.size < 32)))
-      labels.push([n, x, y + hh + 4, strong ? 0 : path && a === 1 ? 1 : n.type === 'anchor' ? 2 : big ? 3 : 4, a]);
+    if (strong || big || (hot.has(n) && a === 1) || (n.type === 'anchor' && a === 1) || (focus && a === 1 && (path || near.size < 32)))
+      labels.push([n, x, y + hh + 4, strong ? 0 : path && a === 1 ? 1 : n.type === 'anchor' ? 2 : hot.has(n) ? 2.5 : big ? 3 : 4, a]);
   };
   const face = (n, x, y, hw, hh, c) => {
     const px = hh * 2 * DPR;
@@ -310,13 +345,13 @@ function draw() {
     const taken = [];
     ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
     for (const [n, x, y, pri, a] of labels) {
-      const fs = pri === 0 ? 13 : 11, t = n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title;
+      const fs = pri === 0 ? 13 : 11, t = (hot.has(n) ? '▲ ' : '') + (n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title);
       const w = t.length * fs * 0.61 / 2 + 3, box = [x - w, y - 1, x + w, y + fs + 2];
       if (pri && taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       taken.push(box);
       ctx.globalAlpha = a; ctx.font = `${pri === 0 ? 500 : 400} ${fs}px "DM Mono", monospace`;
       ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,20,0.85)'; ctx.strokeText(t, x, y);
-      ctx.fillStyle = n.type === 'anchor' || n === glow ? '#fcd34d' : n.type === 'person' ? '#fbbf24' : '#e2e8f0'; ctx.fillText(t, x, y);
+      ctx.fillStyle = hot.has(n) && n !== glow ? '#86efac' : n.type === 'anchor' || n === glow ? '#fcd34d' : n.type === 'person' ? '#fbbf24' : '#e2e8f0'; ctx.fillText(t, x, y);
     }
     ctx.globalAlpha = 1;
   }
@@ -404,22 +439,12 @@ function hit(sx, sy, slack = touch ? 9 : 2) {
       }
   return best;
 }
-function hitLink(sx, sy) {
-  let best = null, bd = 9;
-  for (const l of links) {
-    if (!linkShown(l)) continue;
-    const { sx: x1, sy: y1 } = l.s, dx = l.t.sx - x1, dy = l.t.sy - y1, q = Math.max(0, Math.min(1, ((sx - x1) * dx + (sy - y1) * dy) / (dx * dx + dy * dy || 1)));
-    const d = Math.hypot(sx - x1 - dx * q, sy - y1 - dy * q);
-    if (d < bd) { bd = d; best = l; }
-  }
-  return best;
-}
 function setHover(n) {
   if (n === hover) return;
   hover = n; near = new Set();
   if (n) for (const l of n.links) if (linkShown(l)) near.add(l.s === n ? l.t : l.s);
   if (jump && jump.node !== n) endJump();
-  canvas.style.cursor = n ? 'pointer' : (editMode ? 'crosshair' : 'grab');
+  canvas.style.cursor = n ? 'pointer' : 'grab';
   hoverCard(n);
   view.touch();
 }
@@ -505,7 +530,6 @@ canvas.addEventListener('wheel', (e) => {
 canvas.addEventListener('dblclick', (e) => { if (!hit(e.clientX, e.clientY)) { const [x, y] = toWorld(e.clientX, e.clientY); view.fly(x, y, cam.k * 2.2, 350); } });
 function click(x, y) {
   const n = hit(x, y);
-  if (editMode && Editor.click(n, n ? null : hitLink(x, y))) return;
   if (n) openCard(n); else setHover(null);
 }
 $('zoomIn').onclick = () => view.fly(cam.x, cam.y, cam.k * 1.8, 250);
@@ -516,7 +540,7 @@ $('zoomFit').onclick = () => view.fit(nodes, 30);
 const keys = new Set();
 const MOVES = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
 const LATIN = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyF: 'f', KeyZ: 'z', KeyX: 'x', KeyC: 'c' }; // works on a Hebrew layout too
-const blocked = () => !!document.querySelector('.overlay.open, #visitorGate.open');
+const blocked = () => !!document.querySelector('.overlay.open');
 function pan() { for (const k of keys) { cam.x += MOVES[k][0] * 13 / cam.k; cam.y += MOVES[k][1] * 13 / cam.k; } view.dirty = true; }
 let jump = null;
 function endJump() { jump = null; $('cHint').style.display = 'none'; }
@@ -641,7 +665,7 @@ function ridesFor(a) {
     for (const { n: f, r: r2 } of neighbours(m)) add(f, Math.min(W8[r], W8[r2]) + 0.4 * Math.max(W8[r], W8[r2]), m.title + (m.type === 'franchise_hub' ? ' franchise' : m.type === 'topic_hub' ? ' theme' : m.type === 'location_hub' ? ' setting' : ''));
   }
   return [...seen.values()].map((x) => ({ ...x, cost: vodCost(x.f) }))
-    .map((x) => ({ ...x, rank: x.score * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
+    .map((x) => ({ ...x, rank: x.score * (rising.get(x.f)?.x || 1) * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
     .filter(function (x) { this[x.via] = (this[x.via] || 0) + 1; return this[x.via] <= 2; }, {}).slice(0, RIDES);   // a mix, not one person's whole filmography
 }
 async function openCard(n) {
@@ -677,7 +701,9 @@ async function openCard(n) {
     $('mCast').textContent = '—';
     $('mCost').textContent = c.text; $('mFormula').textContent = c.note;
   }
-  $('modalRemove').textContent = film ? 'Remove from graph' : `Remove ${t.label.split(' ·')[0].toLowerCase()} from graph`;
+  const u = rising.get(n), c2 = film && u ? vodCost(n) : null;
+  $('mUp').style.display = u ? '' : 'none';
+  if (u) $('mUp').innerHTML = `<b>▲ ${c2?.usual ? `+${Math.round((c2.x - 1) * 100)}% on relevance, usually ${esc(c2.usual)}` : film ? 'In the news' : `Films up to +${Math.round((u.x - 1) * 80)}% while this lasts`}</b><span>${esc(whyUp(n))}</span>`;
   $('modalOverlay').classList.add('open'); $('modalBody').scrollTop = 0;
 
   const d = n.extra || (details || await loadDetails())[n.id];
@@ -696,6 +722,22 @@ function closeOverlays() { document.querySelectorAll('.overlay.open').forEach((o
 document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) closeOverlays(); }));
 $('aboutBtn').onclick = () => $('aboutOverlay').classList.add('open');
 $('kbdBtn').onclick = () => $('kbdOverlay').classList.add('open');
+
+/* ---------- rising now ---------- */
+$('risingBtn').onclick = () => {
+  const row = (n) => { const u = rising.get(n), c = isFilm(n) ? vodCost(n) : null;
+    return `<button class="ride" data-id="${esc(n.id)}"><span>${esc(n.title)} <i>${esc(isFilm(n) ? n.year || '' : roleOf(n))}</i></span><em>${esc(whyUp(n))}</em><b>${c?.value ? esc(c.text) : ''} ▲${Math.round((u.x - 1) * 100)}%</b></button>`; };
+  const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
+  const mixed = films.filter(([, u]) => { const k = u.via?.id || Math.random(); return (seen[k] = (seen[k] || 0) + 1) <= 3; }).slice(0, 10).map(([n]) => n);
+  const who = [...hot].filter((n) => n.type === 'person').slice(0, 8);
+  $('risingList').innerHTML = (who.length ? '<div class="cardHead">People</div>' + who.map(row).join('') : '') + (mixed.length ? '<div class="cardHead">Films whose price is up</div>' + mixed.map(row).join('') : '');
+  $('risingWhen').textContent = `Updated ${longDate(risingDate)}`;
+  $('risingOverlay').classList.add('open'); $('risingBox').scrollTop = 0;
+};
+$('risingList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-id]'), n = b && nodes.find((x) => String(x.id) === b.dataset.id); if (!n) return;
+  closeOverlays(); Object.assign(cam, { x: n.x, y: n.y, k: Math.max(cam.k, 1.2) }); view.touch(); openCard(n);
+});
 
 /* ---------- legend ---------- */
 $('legendList').innerHTML = Object.entries(TIER).map(([k, t]) => `<li data-tier="${k}"><span class="swatch" style="border-color:${t.color};background:${t.color}22"></span>${esc(t.label)}<span class="n" data-tn="${k}"></span></li>`).join('');
@@ -726,80 +768,10 @@ new ResizeObserver(fitLegend).observe($('viewerSearch')); addEventListener('resi
 $('legendMin').onclick = () => legendOpen(false, true);
 $('legendToggle').onclick = () => { legendOpen(true, true); fitLegend(); };
 
-/* ---------- shared curation: applied on top of the shipped data ---------- */
-const blank = () => ({ base: dataVersion, added: [], links: [], removed: [], removedLinks: [] });
-let edits = blank(), rev = 0;
-function addNode(a) {
-  if (byId.has(a.id)) return byId.get(a.id);
-  const n = { id: a.id, type: a.type, title: a.title, year: a.year || 0, poster: a.poster || '', slot: -1, x: a.x, y: a.y, pop: a.pop || 0, vote: a.vote || 0, star: a.star || 0,
-    budget: a.budget || 0, date: a.date || '', role: a.role || '', author: '', links: [], extra: a.type === 'person' ? [a.overview, a.imdb] : [a.overview, a.cast, a.countries, a.director] };
-  nodes.push(n); byId.set(n.id, n);
-  return n;
-}
-function applyEdits(e) {
-  const gone = new Set(e.removed), cut = new Set(e.removedLinks.map(([a, b]) => pairKey(a, b)));
-  for (const a of e.added) addNode(a);
-  nodes = nodes.filter((n) => !gone.has(n.id)); byId = new Map(nodes.map((n) => [n.id, n]));
-  const reason = new Map(e.links.map(([a, b, r]) => [pairKey(a, b), r]));
-  links = links.filter((l) => !cut.has(pairKey(l.s.id, l.t.id)));
-  for (const l of links) { const k = pairKey(l.s.id, l.t.id); if (reason.has(k)) { l.r = reason.get(k); reason.delete(k); } }
-  for (const [a, b, r] of e.links) if (reason.has(pairKey(a, b)) && byId.has(a) && byId.has(b)) links.push({ s: byId.get(a), t: byId.get(b), r });
-  relink();
-}
-
-/* The editor's tools are only fetched after a real, server-checked sign-in. */
-let editMode = null, Editor = { click: () => false };
-async function api(url, method = 'GET', body) {
-  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), cache: 'no-store' });
-  const d = await r.json().catch(() => null);
-  if (!r.ok || !d) throw Object.assign(new Error(d?.error || (r.status === 404 ? 'The editing service is not available here.' : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Request failed (' + r.status + ')')), { status: r.status });
-  return d;
-}
-function editorMsg(text, bad) { $('editorMsg').textContent = text; $('editorMsg').className = bad ? 'err' : ''; }
-$('editorToggle').onclick = () => { const on = $('editor').classList.toggle('open'); $('editorToggle').classList.toggle('on', on); if (on && !document.body.classList.contains('editor-authed')) $('edUser').focus(); };
-async function startEditor() {
-  await import(FILES.editor).then((m) => m.start({ $, esc, api, editorMsg, view, find, flyTo, pairKey, relink, addNode, neighbours, closeOverlays, blank, isFilm, REASON, TIER, cam, details: loadDetails,
-    get nodes() { return nodes; }, set nodes(v) { nodes = v; }, get links() { return links; }, set links(v) { links = v; }, get byId() { return byId; }, get linkKeys() { return linkKeys; },
-    get edits() { return edits; }, set edits(v) { edits = v; }, get rev() { return rev; }, set rev(v) { rev = v; }, get cardNode() { return cardNode; }, get version() { return dataVersion; },
-    set editMode(v) { editMode = v; }, get editMode() { return editMode; }, set linkFirst(v) { linkFirst = v; view.touch(); }, get linkFirst() { return linkFirst; }, set Editor(v) { Editor = v; } }));
-  document.body.classList.add('editor-authed');
-  store.set('mbf_was_editor', '1');
-}
-$('editorLogin').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  editorMsg('Checking…');
-  try {
-    await api('/api/session', 'POST', { user: $('edUser').value.trim(), password: $('edPass').value });
-    $('edPass').value = '';
-    await startEditor();
-    editorMsg(`Welcome back, ${$('edUser').value.trim()}. The room is yours.`);
-  } catch (err) { editorMsg(err.message, true); }
-});
-
-/* ---------- visitor sign-in ---------- */
-const VISITOR_KEY = 'mbf_visitor_v1';
-const VISITOR_LOG = 'https://script.google.com/macros/s/AKfycbxSEBfnOpxf2jZhb4Dj08caRgjJjxTGIJIDrHtowrlj8w0T7bBd4-hJsxW_oYHD6Y7v/exec';
-const entered = new Promise((go) => {
-  const g = $('visitorGate');
-  if (store.get(VISITOR_KEY)) { g.remove(); go(); return; }
-  g.classList.add('open'); $('vgFirst').focus();
-  g.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const f = $('vgFirst').value.trim(), l = $('vgLast').value.trim(), m = $('vgEmail').value.trim();
-    if (!f || !l) { $('vgErr').textContent = 'Please enter your first and last name.'; return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $('vgErr').textContent = 'Please enter a valid email address.'; return; }
-    const rec = { surname: f, lastName: l, email: m, timestamp: new Date().toISOString() };
-    // logged in the background, so nobody waits for Google
-    fetch(VISITOR_LOG, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) }).catch(() => {});
-    store.set(VISITOR_KEY, JSON.stringify({ at: Date.now() }));
-    g.classList.remove('open'); setTimeout(() => g.remove(), 400); document.activeElement?.blur?.(); go();
-  });
-});
-
 /* ---------- start ---------- */
 (async function start() {
   resize();
-  const curation = fetch('/api/edits').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const relevance = fetch(`${FILES.relevance}?${new Date().toISOString().slice(0, 10)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const sprite = new Image(); sprite.src = FILES.atlas;
   sprite.decode().then(() => createImageBitmap(sprite)).then((b) => { SPRITE.img = b; view.touch(); }).catch(() => {});
   try {
@@ -810,8 +782,7 @@ const entered = new Promise((go) => {
   view.fit(nodes, Math.min(W, H) * 0.035, 0);
   $('status').remove();
   document.body.classList.add('ready');
-  curation.then((d) => { if (d?.edits?.base === dataVersion) { rev = d.rev; edits = d.edits; if (edits.added.length + edits.links.length + edits.removed.length + edits.removedLinks.length) applyEdits(edits); } else if (d) rev = d.rev; });
-  await entered;
+  relevance.then((d) => { if (d?.up) applyRelevance(d); });
   if (!calm.matches) { view.unfold = 0.35; view.t0 = undefined; }
   view.touch();
   if (touch && !store.get('mbf_hold_known')) {                    // shown until the visitor has tried it once
@@ -820,10 +791,6 @@ const entered = new Promise((go) => {
   }
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
   idle(() => loadDetails(), { timeout: 4000 });
-  if (store.get('mbf_was_editor')) {
-    const s = await api('/api/session').catch(() => null);
-    if (s?.editor) { await startEditor().catch(() => {}); return; }   // signed-in editors see no ads
-  }
   setTimeout(() => { const a = document.createElement('script'); a.async = true; a.crossOrigin = 'anonymous';
     a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963618786590448'; document.head.append(a); }, 2500);
 })();

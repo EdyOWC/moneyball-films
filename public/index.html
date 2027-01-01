@@ -4,11 +4,16 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>MoneyBall Films</title>
-<meta name="description" content="An interactive galaxy of 1,600+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
+<meta name="description" content="An interactive galaxy of 2,500+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
 <meta name="theme-color" content="#080c14" />
+<link rel="canonical" href="https://moneyballfilms.com/" />
+<meta property="og:title" content="MoneyBall Films" />
+<meta property="og:description" content="An interactive galaxy of 2,500+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
+<meta property="og:url" content="https://moneyballfilms.com/" />
+<meta property="og:type" content="website" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080c14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Cg fill='%23f59e0b'%3E%3Ccircle cx='16' cy='10.5' r='1.8'/%3E%3Ccircle cx='21' cy='14' r='1.8'/%3E%3Ccircle cx='19' cy='20' r='1.8'/%3E%3Ccircle cx='13' cy='20' r='1.8'/%3E%3Ccircle cx='11' cy='14' r='1.8'/%3E%3C/g%3E%3C/svg%3E" />
-<script>const FILES={"graph": "/data/graph.40b1640f01.json", "details": "/data/details.a8f57bdbd7.json", "atlas": "/data/atlas.4d894957fe.webp", "editor": "/data/editor.1ae0336a56.js"};const GRAPH=fetch(FILES.graph);</script>
-<link rel="preload" as="image" href="/data/atlas.4d894957fe.webp" />
+<script>const FILES={"graph": "data/graph.40b1640f01.json", "details": "data/details.a8f57bdbd7.json", "atlas": "data/atlas.4d894957fe.webp", "relevance": "data/relevance.json"};const GRAPH=fetch(FILES.graph);</script>
+<link rel="preload" as="image" href="data/atlas.4d894957fe.webp" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="preconnect" href="https://image.tmdb.org" />
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -88,23 +93,6 @@
     max-width: 300px; padding: 8px 10px; background: #0b111c; border: 1px solid var(--amber);
     border-radius: 6px; color: #cbd5e1; font: 11px "DM Mono", monospace; line-height: 1.5; }
   #vsModeTip.show { display: block; }
-  #visitorGate { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center;
-    background: #05070c; }
-  #visitorGate.open { display: flex; }
-  #visitorPanel { width: min(400px, 90vw); background: #0b111c; border: 1px solid var(--line); border-radius: 16px;
-    padding: 34px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
-  #visitorPanel h2 { margin: 0 0 6px; font-size: 26px; color: #f1f5f9; }
-  #visitorPanel .vgsub { margin: 0 0 22px; font: 12px "DM Mono", monospace; color: #94a3b8; line-height: 1.5; }
-  #visitorPanel input { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 11px 13px;
-    border-radius: 8px; border: 1px solid var(--line); background: #060a10; color: #e2e8f0;
-    font: 13px "DM Mono", monospace; }
-  #visitorPanel input:focus { outline: none; border-color: var(--amber); }
-  #vgErr { min-height: 16px; margin: 2px 0 10px; font: 11px "DM Mono", monospace; color: #f87171; }
-  #vgSubmit { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--amber); color: #1a1206;
-    font: 600 13px "DM Mono", monospace; cursor: pointer; }
-  #vgSubmit:hover { filter: brightness(1.06); }
-  #vgSubmit:disabled { opacity: 0.6; cursor: default; }
-  #visitorPanel .vgnote { margin: 14px 0 0; font: 10px "DM Mono", monospace; color: #475569; }
 
   #zHint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
     padding: 6px 12px; background: rgba(11,17,28,0.9); border: 1px solid var(--line); border-radius: 20px;
@@ -197,7 +185,6 @@
     border-radius: 5px; cursor: pointer;
   }
   #modalRemove:hover { background: rgba(248,113,113,0.1); }
-  body.editor-authed #modalRemove { display: inline-block; }
 
   /* ---- about box ---- */
   #aboutBox {
@@ -218,47 +205,6 @@
     color: var(--amber); font-size: 14px;
   }
 
-  /* ---- editor panel ---- */
-  #editorToggle {
-    position: fixed; top: 24px; right: 24px; z-index: 12;
-    border: 1px solid var(--line); background: rgba(15,23,42,0.85); color: var(--text);
-    font: 500 11px "DM Mono", monospace; letter-spacing: 0.15em;
-    padding: 9px 14px; border-radius: 6px; cursor: pointer; backdrop-filter: blur(6px);
-  }
-  #editorToggle:hover, #editorToggle.on { border-color: var(--amber); color: var(--amber); }
-  #editor {
-    position: fixed; top: 64px; right: 24px; z-index: 11; width: 300px;
-    display: none; max-height: calc(100vh - 110px); overflow-y: auto;
-    background: rgba(11,17,28,0.94); border: 1px solid var(--line);
-    border-radius: 8px; padding: 16px; backdrop-filter: blur(8px);
-  }
-  #editor.open { display: block; }
-  #editor h3 { margin: 0 0 4px; font: 500 10px "DM Mono", monospace; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  #editor .sec { margin-top: 16px; }
-  #editor .sec:first-child { margin-top: 0; }
-  #editor input, #editor select {
-    width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 5px;
-    border: 1px solid var(--line); background: #060a10; color: var(--text);
-    font: 12px "DM Mono", monospace;
-  }
-  #editor input:focus, #editor select:focus { outline: none; border-color: var(--amber); }
-  #editor .row { display: flex; gap: 6px; }
-  #editor .row input:first-child { flex: 1; }
-  #editor .row input.yr { width: 64px; }
-  #editor button {
-    margin-top: 8px; width: 100%; padding: 8px; border-radius: 5px; border: 1px solid var(--line);
-    background: #0f172a; color: var(--text); font: 500 11px "DM Mono", monospace; cursor: pointer;
-  }
-  #editor button:hover { border-color: var(--amber); color: var(--amber); }
-  #editor button.primary { background: var(--amber); border-color: var(--amber); color: #1a1206; }
-  #editor button.primary:hover { filter: brightness(1.1); color: #1a1206; }
-  #editor button.danger { color: #f87171; }
-  #editor button.danger:hover { border-color: #f87171; }
-  #editor button.on { border-color: var(--amber); color: var(--amber); }
-  #editorTools { display: none; }
-  #editorLogin { display: block; }
-  body.editor-authed #editorTools { display: block; }
-  body.editor-authed #editorLogin { display: none; }
   #searchResults { margin-top: 8px; }
   .sr { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; }
   .sr:hover { background: #0f172a; }
@@ -266,9 +212,6 @@
   .sr img { width: 28px; height: 42px; object-fit: cover; border-radius: 3px; background: #111827; }
   .sr .ti { font-size: 11.5px; line-height: 1.35; }
   .sr .yr { font-size: 10px; color: var(--muted); }
-  #editorMsg { margin-top: 8px; font-size: 10px; line-height: 1.5; color: var(--muted); min-height: 14px; }
-  #editorMsg.err { color: #f87171; }
-  #editor .hint { margin-top: 6px; font-size: 9.5px; line-height: 1.5; color: #475569; }
 
   #status { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 18px; color: var(--muted); font-size: 13px; }
   #statusText { font: 400 12px "DM Mono", monospace; color: #94a3b8; letter-spacing: 0.04em; text-align: center; }
@@ -337,17 +280,8 @@
   body.legend-collapsed #legend { display: none !important; }
   body.legend-collapsed #legendToggle { display: block; }
   @media (max-width: 768px) { #legendMin { display: none; } }
-  #edPersonResults { max-height: 180px; overflow-y: auto; margin-top: 8px; }
-  #edPersonResults .prow { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 11px; color: #cbd5e1; }
-  #edPersonResults .pbtn {
-    display: block; width: 100%; text-align: left; margin-top: 4px; padding: 6px 8px;
-    background: #0b111c; border: 1px solid var(--line); border-radius: 5px;
-    color: #e2e8f0; font: 11px "DM Mono", monospace; cursor: pointer;
-  }
-  #edPersonResults .pbtn:hover { border-color: var(--amber); }
   #legend .edgeCount { display: inline; margin-left: 6px; color: #64748b; font-size: 10px; }
   #legend .tierCount { display: none; margin-left: 6px; color: #64748b; font-size: 10px; }
-  body.editor-authed #legend .tierCount { display: inline; }
   #ver {
     position: fixed; bottom: 10px; right: 12px; z-index: 9; pointer-events: none;
     font: 400 10px "DM Mono", monospace; color: #334155; letter-spacing: 0.08em;
@@ -357,11 +291,9 @@
     font: 400 10px "DM Mono", monospace; color: #334155; letter-spacing: 0.08em;
     display: none;
   }
-  body.editor-authed #seedVer { display: block; }
 
   /* ---- tablet ---- */
   @media (max-width: 900px) {
-    #editor { width: 280px; }
   }
 
   /* ---- mobile ---- */
@@ -370,11 +302,6 @@
     header h1 { font-size: 20px; }
     header p { font-size: 9.5px; }
     #viewerSearch { width: 150px; max-width: 150px; }
-    #editorToggle { top: 14px; right: 14px; padding: 8px 12px; }
-    #editor {
-      top: auto; bottom: 58px; left: 12px; right: 12px; width: auto;
-      max-height: 62vh; border-radius: 10px;
-    }
     #legendToggle { display: block; }
     #legend { display: none; bottom: 58px; left: 12px; right: 12px; pointer-events: auto; }
     #legend.open { display: block; }
@@ -385,7 +312,7 @@
     #costBox .value { font-size: 24px; }
     #aboutBox { padding: 20px; }
     /* 16px inputs prevent iOS focus-zoom */
-    #vsInput, #editor input, #editor select, #gate input { font-size: 16px; }
+    #vsInput { font-size: 16px; }
     #errToast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
   }
   @media (max-width: 480px) {
@@ -434,8 +361,6 @@
   #zoomBar button:hover { color: var(--amber); }
   button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-  #visitorGate { background: rgba(5,7,12,0.62); backdrop-filter: blur(7px); }
-  #visitorPanel { background: rgba(11,17,28,0.96); }
   #status { display: flex; }
   #status.bad .filmload { display: none; }
   @media (prefers-reduced-motion: reduce) { .reel, .filmstrip .frames { animation: none !important; } }
@@ -458,20 +383,24 @@
   .ride b { grid-column: 2; grid-row: 1; font-weight: 500; color: #fcd34d; }
   .ride:hover span { color: var(--amber); }
 
-  #editorLogin { margin: 0; }
-  #syncStatus { color: #4ade80; } #syncStatus.bad { color: #f87171; }
-  #edPersonResults .pbtn i { display: block; font-style: normal; color: var(--muted); font-size: 10px; margin-top: 2px; }
-  #historyList { max-height: 170px; overflow-y: auto; }
-  #historyList .pbtn { text-align: left; }
   #aboutBox .tmdb { margin-top: 14px; font-size: 10.5px; color: var(--muted); }
-  #ver { color: #475569; } body.editor-authed #seedVer { display: none; }
+  #ver { color: #475569; }
+  #risingBtn { display: none; margin-top: 8px; padding: 7px 12px; border: 1px solid rgba(74,222,128,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #86efac; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; }
+  #risingBtn:hover { border-color: #4ade80; color: #bbf7d0; }
+  #risingBox { position: relative; width: min(560px, calc(100vw - 28px)); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  #risingBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
+  #risingBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
+  #risingBox .ride { border-top-color: var(--line); } #risingBox .ride b { color: #86efac; white-space: nowrap; }
+  #risingWhen { margin-top: 16px !important; font-size: 10.5px !important; }
+  #mUp { margin-top: 18px; padding: 12px 14px; border: 1px solid rgba(74,222,128,0.35); border-radius: 6px; background: rgba(74,222,128,0.06); font-size: 11.5px; line-height: 1.55; }
+  #mUp b { display: block; font-weight: 500; color: #86efac; } #mUp span { color: #a7b4c6; }
 
   @media (max-width: 768px) {
     header { max-width: none; right: 14px; }
     header .titleRow { max-width: calc(100% - 90px); }
     #kbdBtn { display: none; }
     #viewerSearch, .searchRow, #vsPathBox, #vsPathBox input, #vsResults { width: 230px; max-width: 230px; }
-    #vsInput, #vsPathB, #visitorPanel input { font-size: 16px !important; }
+    #vsInput, #vsPathB { font-size: 16px !important; }
     #vsResults { top: 40px; }
     #legend { display: block; bottom: 14px; left: 12px; right: 12px; max-height: 58vh; z-index: 12; }
     #legendMin { display: block !important; font-size: 18px; padding: 4px 12px; }
@@ -487,7 +416,6 @@
     #modalBody { overflow: visible; }
     #modalClose { position: absolute; float: none; top: 14px; right: 14px; border: 1px solid var(--line); padding: 8px 12px; font-size: 12px; background: var(--panel); }
   }
-  @media (max-width: 640px) and (max-height: 700px) { #visitorPanel { padding: 22px 20px; } }
 </style>
 </head>
 <body>
@@ -495,18 +423,6 @@
 
 <canvas id="galaxy" aria-label="Interactive map of films and the people who connect them"></canvas>
 <canvas id="dots" aria-hidden="true"></canvas>
-<div id="visitorGate">
-  <form id="visitorPanel" novalidate>
-    <h2 class="display">MoneyBall Films</h2>
-    <p class="vgsub">A private preview. Please introduce yourself to enter.</p>
-    <input id="vgFirst" type="text" placeholder="First name" autocomplete="given-name" />
-    <input id="vgLast" type="text" placeholder="Last name" autocomplete="family-name" />
-    <input id="vgEmail" type="email" placeholder="Email" autocomplete="email" />
-    <div id="vgErr"></div>
-    <button id="vgSubmit">Enter the network →</button>
-    <p class="vgnote">Your details are logged for access purposes only.</p>
-  </form>
-</div>
 <div id="kbdOverlay" class="overlay">
   <div id="kbdPanel">
     <h3>⌨ Keyboard navigation</h3>
@@ -554,6 +470,7 @@
       </button>
     </div>
     <div id="vsResults"></div>
+    <button id="risingBtn">▲ Rising now</button>
     <div id="vsPathBox">
       <input id="vsPathB" type="text" placeholder="…connected to (second entity)" autocomplete="off" spellcheck="false" />
       <div class="pathBtnRow">
@@ -565,74 +482,6 @@
     <div id="vsModeTip">Path mode: type two entities — a film, person, franchise, or place — and see the shortest chain of shared people that links them.</div>
   </div>
 </header>
-
-<button id="editorToggle">EDITOR</button>
-<div id="editor">
-  <form id="editorLogin">
-    <h3>Editor login</h3>
-    <input id="edUser" type="text" placeholder="username" autocomplete="username" />
-    <input id="edPass" type="password" placeholder="password" autocomplete="current-password" />
-    <button class="primary">Sign in</button>
-  </form>
-
-  <div id="editorTools">
-    <div class="sec">
-      <h3>Add a film</h3>
-      <div class="row">
-        <input id="edQuery" type="text" placeholder="Search TMDB by title…" autocomplete="off" spellcheck="false" />
-        <input id="edYear" class="yr" type="text" placeholder="year" autocomplete="off" />
-      </div>
-      <button id="edSearch">Search</button>
-      <div id="searchResults"></div>
-      <select id="edTier">
-        <option value="anchor">Anchor blockbuster</option>
-        <option value="tier_1_classic">Tier 1 · Classic</option>
-        <option value="tier_2_catalogue" selected>Tier 2 · Catalogue title</option>
-        <option value="tier_3_mockbuster">Tier 3 · Mockbuster</option>
-      </select>
-      <button id="edAdd" class="primary">Add to graph</button>
-    </div>
-
-    <div class="sec">
-      <h3>Weave the network</h3>
-      <select id="edLinkReason" title="Why are these two connected?">
-        <option value="director">Directed by</option>
-        <option value="screenwriter">Written by</option>
-        <option value="producer">Produced by</option>
-        <option value="cinematographer">Shot by</option>
-        <option value="composer">Scored by</option>
-        <option value="cast">Stars</option>
-        <option value="location">Set in</option>
-        <option value="topic" selected>Genre / topic</option>
-        <option value="franchise">Part of franchise</option>
-        <option value="topical">Topical / news-driven relevance</option>
-        <option value="algo">Catalogue adjacency (generic)</option>
-      </select>
-      <input id="edPersonName" type="text" placeholder="…or link by person: name (e.g. Aaron Sorkin)" />
-      <button id="edPersonSearch">Find their films in this graph</button>
-      <div id="edPersonResults"></div>
-      <button id="edLinkMode">Link mode: off</button>
-      <button id="edUnlinkMode">Unlink mode: off</button>
-      <div class="hint">Link by person: type a name and tick their films, each with its true role. Link mode: click two nodes to connect them, or click a line to change its reason to the one selected above. Unlink mode: click a line to remove it. Open any node to remove it from the graph.</div>
-    </div>
-
-    <div class="sec">
-      <h3>Saving</h3>
-      <div id="syncStatus" class="hint"></div>
-      <button id="edHistory">Earlier versions</button>
-      <div id="historyList"></div>
-    </div>
-
-    <div class="sec">
-      <h3>Data</h3>
-      <button id="edExport">Export seed JSON</button>
-      <button id="edReset" class="danger">Reset to built-in data</button>
-      <button id="edLogout">Sign out</button>
-    </div>
-  </div>
-
-  <div id="editorMsg"></div>
-</div>
 
 <div id="hoverCard">
   <div class="t"><span id="hcTitle"></span><span id="hcYear"></span></div>
@@ -668,7 +517,7 @@
       <p id="modalOverview"></p>
       <dl id="modalFacts">
         <div><dt>Production budget</dt><dd id="mBudget"></dd></div>
-        <div><dt>Adjusted to 2026 (3%/yr)</dt><dd id="mInflated"></dd></div>
+        <div><dt>In today's money (3%/yr)</dt><dd id="mInflated"></dd></div>
         <div><dt>TMDB score / popularity</dt><dd id="mScores"></dd></div>
         <div><dt>Graph position</dt><dd id="mGraph"></dd></div>
         <div><dt>Top billing</dt><dd id="mCast"></dd></div>
@@ -680,21 +529,31 @@
         <p>Affordable titles that can ride this film's hype, ranked by how closely they are tied to it, their rating and their estimated cost.</p>
         <div id="mRidesList"></div>
       </div>
+      <div id="mUp"></div>
       <div id="costBox">
         <div class="label">Est. VOD acquisition cost</div>
         <div class="value" id="mCost"></div>
         <div class="formula" id="mFormula"></div>
-        <div class="disclaimer">Heuristic estimate — real licensing terms are private. Star power uses TMDB person popularity as a live proxy for IMDb STARmeter (which has no public API).</div>
+        <div class="disclaimer">Heuristic estimate — real licensing terms are private. Star power uses TMDB person popularity as a live proxy for IMDb STARmeter (which has no public API). Relevance compares the last week of Wikipedia readers with the usual level.</div>
       </div>
       <div class="cardHead">Connections</div>
       <div id="mLinks"></div>
       <button id="mShow">Show on the map</button>
-      <button id="modalRemove">Remove from graph</button>
     </div>
   </div>
 </div>
 
 <!-- ═══ ABOUT BOX — Oded: write your explanation inside #aboutContent ═══ -->
+<div class="overlay" id="risingOverlay">
+  <div id="risingBox">
+    <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
+    <h2 class="display">Rising now</h2>
+    <p>When people suddenly read about someone, competition for their films grows, and so does the price. Each day the map compares the last week of Wikipedia readers with the usual level: twice the readers adds 30%, ten times the readers doubles the price.</p>
+    <div id="risingList"></div>
+    <p id="risingWhen"></p>
+  </div>
+</div>
+
 <div class="overlay" id="aboutOverlay">
   <div id="aboutBox">
     <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
@@ -733,7 +592,7 @@
   <div id="statusText">Threading the reel…</div>
   
 </div>
-<div id="ver">v0.62</div>
+<div id="ver">v0.70</div>
 <div id="errToast"></div>
 
 
@@ -742,7 +601,7 @@
 /* =========================================================================
    MoneyBall Films
    The galaxy is laid out in advance (tools/sim.mjs), so a visitor's browser
-   only has to draw it. Data lives in /data; editing goes through /api.
+   only has to draw it. Data lives in /data. Nothing runs on a server.
    ========================================================================= */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -796,11 +655,42 @@ const roleOf = (n) => REASON[n.role]?.role || 'Person';
 const kindOf = (n) => (n.type === 'person' ? roleOf(n) : isFilm(n) ? (n.year || 'TBA') : TIER[n.type].label.split(' ·')[0]);
 
 /* ---------- economics ---------- */
-const TARGET_YEAR = 2026;
+const TARGET_YEAR = new Date().getFullYear();
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const money = (n) => usd.format(Math.round(n));
 
+/* ---------- relevance: who and what is being read about far more than usual ---------- */
+let rising = new Map();          // node -> { x: price multiplier, times the usual readers now, at the peak, views a day, died, via }
+const PULL = { director: 0.8, cast: 0.8, screenwriter: 0.5, composer: 0.4, cinematographer: 0.4, producer: 0.3 };   // how much of a person's moment reaches their films
+const longDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+function applyRelevance(d) {
+  rising = new Map();
+  for (const [id, [x, times, peak, views, died]] of Object.entries(d.up)) { const n = byId.get(/^\d+$/.test(id) ? +id : id); if (n) rising.set(n, { x, times, peak, views, died, via: null }); }
+  for (const [p, u] of [...rising]) if (p.type === 'person') for (const l of p.links) {
+    const f = l.s === p ? l.t : l.s, x = 1 + (u.x - 1) * (PULL[l.r] || 0), had = rising.get(f);
+    if (isFilm(f) && x >= 1.1 && (!had || x > had.x)) rising.set(f, { x: +x.toFixed(2), times: u.times, peak: u.peak, views: u.views, died: u.died, via: p });
+  }
+  hot = new Set([...rising].filter(([n, u]) => !u.via && shownAsHot(n, u)).sort((a, b) => b[1].x - a[1].x || b[1].views - a[1].views).slice(0, 24).map(([n]) => n));
+  risingDate = d.date;
+  $('risingBtn').style.display = rising.size ? 'block' : 'none';
+  view.touch();
+}
+let hot = new Set(), risingDate = '';
+const shownAsHot = (n, u) => u.x >= 1.3 && u.views >= 300;
+const timesText = (t) => (t >= 10 ? Math.round(t) : t.toFixed(1)) + '×';
+/** One plain sentence on why this is up. */
+function whyUp(n) {
+  const u = rising.get(n); if (!u) return '';
+  const who = u.via || n;
+  return (u.died ? `${who.title} died on ${longDate(u.died)}. ` : '') + `Wikipedia readers of ${u.via || n.type === 'person' ? who.title : 'this film'}: ${u.peak > u.times * 1.3 ? `up to ${timesText(u.peak)} the usual recently, ${timesText(u.times)} this week` : `${timesText(u.times)} the usual this week`}.`;
+}
+
 function vodCost(m) {
+  const c = baseCost(m), x = rising.get(m)?.x || 1;
+  if (x === 1 || !c.value) return c;
+  return { ...c, value: c.value * x, text: money(c.value * x), usual: c.text, x, note: c.note.replace(/( \+ \$[\d,]+ anchor-adjacency bonus)?$/, '') + (c.note.includes('anchor-adjacency') ? c.note.match(/ \+ \$[\d,]+ anchor-adjacency bonus$/)[0] : '') + `, all × ${x} relevance` };
+}
+function baseCost(m) {
   const BASE = 10000, ANCHOR_BONUS = 5000, WINDOW_DAYS = 270;
   const r2 = (x) => +x.toFixed(2);
   if (m.type === 'anchor') {
@@ -925,7 +815,7 @@ const hiddenTiers = new Set(), hiddenReasons = new Set();
 const shown = (n) => !hiddenTiers.has(n.type);
 const linkShown = (l) => !hiddenReasons.has(l.r) && shown(l.s) && shown(l.t);
 
-let hover = null, near = new Set(), path = null, glow = null, linkFirst = null;
+let hover = null, near = new Set(), path = null, glow = null;
 const lit = (n) => (path ? path.nodes.has(n) : hover ? n === hover || near.has(n) : true);
 
 function draw() {
@@ -978,9 +868,13 @@ function draw() {
     if (!shown(n)) return;
     const [hw, hh] = halfSize(n), x = n.sx, y = n.sy;
     if (x + hw < -20 || x - hw > W + 20 || y + hh < -20 || y - hh > H + 40) return;
-    const strong = n === hover || n === glow || n === linkFirst, c = n === linkFirst ? '#38bdf8' : TIER[n.type].color;
+    const strong = n === hover || n === glow, c = TIER[n.type].color;
     const a = lit(n) || strong ? 1 : 0.16;
     ctx.globalAlpha = a;
+    if (hot.has(n) && a === 1 && !strong) {                         // in the news: a green ring of light
+      const g = Math.max(hh * 2.2, 13), gr = ctx.createRadialGradient(x, y, hh * 0.4, x, y, g);
+      gr.addColorStop(0, '#4ade80aa'); gr.addColorStop(1, '#4ade8000'); ctx.fillStyle = gr; ctx.fillRect(x - g, y - g, g * 2, g * 2);
+    }
     if ((n.type === 'anchor' && a === 1) || strong) {
       const g = Math.min(hh * (strong ? 2.6 : 2.1), hh + (strong ? 46 : 26));
       const gr = ctx.createRadialGradient(x, y, hh * 0.5, x, y, g);
@@ -1000,8 +894,8 @@ function draw() {
     ctx.globalAlpha = 1;
 
     const big = hh > (isFilm(n) ? 26 : 15);
-    if (strong || big || (n.type === 'anchor' && a === 1) || (focus && a === 1 && (path || near.size < 32)))
-      labels.push([n, x, y + hh + 4, strong ? 0 : path && a === 1 ? 1 : n.type === 'anchor' ? 2 : big ? 3 : 4, a]);
+    if (strong || big || (hot.has(n) && a === 1) || (n.type === 'anchor' && a === 1) || (focus && a === 1 && (path || near.size < 32)))
+      labels.push([n, x, y + hh + 4, strong ? 0 : path && a === 1 ? 1 : n.type === 'anchor' ? 2 : hot.has(n) ? 2.5 : big ? 3 : 4, a]);
   };
   const face = (n, x, y, hw, hh, c) => {
     const px = hh * 2 * DPR;
@@ -1050,13 +944,13 @@ function draw() {
     const taken = [];
     ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
     for (const [n, x, y, pri, a] of labels) {
-      const fs = pri === 0 ? 13 : 11, t = n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title;
+      const fs = pri === 0 ? 13 : 11, t = (hot.has(n) ? '▲ ' : '') + (n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title);
       const w = t.length * fs * 0.61 / 2 + 3, box = [x - w, y - 1, x + w, y + fs + 2];
       if (pri && taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       taken.push(box);
       ctx.globalAlpha = a; ctx.font = `${pri === 0 ? 500 : 400} ${fs}px "DM Mono", monospace`;
       ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,20,0.85)'; ctx.strokeText(t, x, y);
-      ctx.fillStyle = n.type === 'anchor' || n === glow ? '#fcd34d' : n.type === 'person' ? '#fbbf24' : '#e2e8f0'; ctx.fillText(t, x, y);
+      ctx.fillStyle = hot.has(n) && n !== glow ? '#86efac' : n.type === 'anchor' || n === glow ? '#fcd34d' : n.type === 'person' ? '#fbbf24' : '#e2e8f0'; ctx.fillText(t, x, y);
     }
     ctx.globalAlpha = 1;
   }
@@ -1144,22 +1038,12 @@ function hit(sx, sy, slack = touch ? 9 : 2) {
       }
   return best;
 }
-function hitLink(sx, sy) {
-  let best = null, bd = 9;
-  for (const l of links) {
-    if (!linkShown(l)) continue;
-    const { sx: x1, sy: y1 } = l.s, dx = l.t.sx - x1, dy = l.t.sy - y1, q = Math.max(0, Math.min(1, ((sx - x1) * dx + (sy - y1) * dy) / (dx * dx + dy * dy || 1)));
-    const d = Math.hypot(sx - x1 - dx * q, sy - y1 - dy * q);
-    if (d < bd) { bd = d; best = l; }
-  }
-  return best;
-}
 function setHover(n) {
   if (n === hover) return;
   hover = n; near = new Set();
   if (n) for (const l of n.links) if (linkShown(l)) near.add(l.s === n ? l.t : l.s);
   if (jump && jump.node !== n) endJump();
-  canvas.style.cursor = n ? 'pointer' : (editMode ? 'crosshair' : 'grab');
+  canvas.style.cursor = n ? 'pointer' : 'grab';
   hoverCard(n);
   view.touch();
 }
@@ -1245,7 +1129,6 @@ canvas.addEventListener('wheel', (e) => {
 canvas.addEventListener('dblclick', (e) => { if (!hit(e.clientX, e.clientY)) { const [x, y] = toWorld(e.clientX, e.clientY); view.fly(x, y, cam.k * 2.2, 350); } });
 function click(x, y) {
   const n = hit(x, y);
-  if (editMode && Editor.click(n, n ? null : hitLink(x, y))) return;
   if (n) openCard(n); else setHover(null);
 }
 $('zoomIn').onclick = () => view.fly(cam.x, cam.y, cam.k * 1.8, 250);
@@ -1256,7 +1139,7 @@ $('zoomFit').onclick = () => view.fit(nodes, 30);
 const keys = new Set();
 const MOVES = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
 const LATIN = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyF: 'f', KeyZ: 'z', KeyX: 'x', KeyC: 'c' }; // works on a Hebrew layout too
-const blocked = () => !!document.querySelector('.overlay.open, #visitorGate.open');
+const blocked = () => !!document.querySelector('.overlay.open');
 function pan() { for (const k of keys) { cam.x += MOVES[k][0] * 13 / cam.k; cam.y += MOVES[k][1] * 13 / cam.k; } view.dirty = true; }
 let jump = null;
 function endJump() { jump = null; $('cHint').style.display = 'none'; }
@@ -1381,7 +1264,7 @@ function ridesFor(a) {
     for (const { n: f, r: r2 } of neighbours(m)) add(f, Math.min(W8[r], W8[r2]) + 0.4 * Math.max(W8[r], W8[r2]), m.title + (m.type === 'franchise_hub' ? ' franchise' : m.type === 'topic_hub' ? ' theme' : m.type === 'location_hub' ? ' setting' : ''));
   }
   return [...seen.values()].map((x) => ({ ...x, cost: vodCost(x.f) }))
-    .map((x) => ({ ...x, rank: x.score * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
+    .map((x) => ({ ...x, rank: x.score * (rising.get(x.f)?.x || 1) * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
     .filter(function (x) { this[x.via] = (this[x.via] || 0) + 1; return this[x.via] <= 2; }, {}).slice(0, RIDES);   // a mix, not one person's whole filmography
 }
 async function openCard(n) {
@@ -1417,7 +1300,9 @@ async function openCard(n) {
     $('mCast').textContent = '—';
     $('mCost').textContent = c.text; $('mFormula').textContent = c.note;
   }
-  $('modalRemove').textContent = film ? 'Remove from graph' : `Remove ${t.label.split(' ·')[0].toLowerCase()} from graph`;
+  const u = rising.get(n), c2 = film && u ? vodCost(n) : null;
+  $('mUp').style.display = u ? '' : 'none';
+  if (u) $('mUp').innerHTML = `<b>▲ ${c2?.usual ? `+${Math.round((c2.x - 1) * 100)}% on relevance, usually ${esc(c2.usual)}` : film ? 'In the news' : `Films up to +${Math.round((u.x - 1) * 80)}% while this lasts`}</b><span>${esc(whyUp(n))}</span>`;
   $('modalOverlay').classList.add('open'); $('modalBody').scrollTop = 0;
 
   const d = n.extra || (details || await loadDetails())[n.id];
@@ -1436,6 +1321,22 @@ function closeOverlays() { document.querySelectorAll('.overlay.open').forEach((o
 document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) closeOverlays(); }));
 $('aboutBtn').onclick = () => $('aboutOverlay').classList.add('open');
 $('kbdBtn').onclick = () => $('kbdOverlay').classList.add('open');
+
+/* ---------- rising now ---------- */
+$('risingBtn').onclick = () => {
+  const row = (n) => { const u = rising.get(n), c = isFilm(n) ? vodCost(n) : null;
+    return `<button class="ride" data-id="${esc(n.id)}"><span>${esc(n.title)} <i>${esc(isFilm(n) ? n.year || '' : roleOf(n))}</i></span><em>${esc(whyUp(n))}</em><b>${c?.value ? esc(c.text) : ''} ▲${Math.round((u.x - 1) * 100)}%</b></button>`; };
+  const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
+  const mixed = films.filter(([, u]) => { const k = u.via?.id || Math.random(); return (seen[k] = (seen[k] || 0) + 1) <= 3; }).slice(0, 10).map(([n]) => n);
+  const who = [...hot].filter((n) => n.type === 'person').slice(0, 8);
+  $('risingList').innerHTML = (who.length ? '<div class="cardHead">People</div>' + who.map(row).join('') : '') + (mixed.length ? '<div class="cardHead">Films whose price is up</div>' + mixed.map(row).join('') : '');
+  $('risingWhen').textContent = `Updated ${longDate(risingDate)}`;
+  $('risingOverlay').classList.add('open'); $('risingBox').scrollTop = 0;
+};
+$('risingList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-id]'), n = b && nodes.find((x) => String(x.id) === b.dataset.id); if (!n) return;
+  closeOverlays(); Object.assign(cam, { x: n.x, y: n.y, k: Math.max(cam.k, 1.2) }); view.touch(); openCard(n);
+});
 
 /* ---------- legend ---------- */
 $('legendList').innerHTML = Object.entries(TIER).map(([k, t]) => `<li data-tier="${k}"><span class="swatch" style="border-color:${t.color};background:${t.color}22"></span>${esc(t.label)}<span class="n" data-tn="${k}"></span></li>`).join('');
@@ -1466,80 +1367,10 @@ new ResizeObserver(fitLegend).observe($('viewerSearch')); addEventListener('resi
 $('legendMin').onclick = () => legendOpen(false, true);
 $('legendToggle').onclick = () => { legendOpen(true, true); fitLegend(); };
 
-/* ---------- shared curation: applied on top of the shipped data ---------- */
-const blank = () => ({ base: dataVersion, added: [], links: [], removed: [], removedLinks: [] });
-let edits = blank(), rev = 0;
-function addNode(a) {
-  if (byId.has(a.id)) return byId.get(a.id);
-  const n = { id: a.id, type: a.type, title: a.title, year: a.year || 0, poster: a.poster || '', slot: -1, x: a.x, y: a.y, pop: a.pop || 0, vote: a.vote || 0, star: a.star || 0,
-    budget: a.budget || 0, date: a.date || '', role: a.role || '', author: '', links: [], extra: a.type === 'person' ? [a.overview, a.imdb] : [a.overview, a.cast, a.countries, a.director] };
-  nodes.push(n); byId.set(n.id, n);
-  return n;
-}
-function applyEdits(e) {
-  const gone = new Set(e.removed), cut = new Set(e.removedLinks.map(([a, b]) => pairKey(a, b)));
-  for (const a of e.added) addNode(a);
-  nodes = nodes.filter((n) => !gone.has(n.id)); byId = new Map(nodes.map((n) => [n.id, n]));
-  const reason = new Map(e.links.map(([a, b, r]) => [pairKey(a, b), r]));
-  links = links.filter((l) => !cut.has(pairKey(l.s.id, l.t.id)));
-  for (const l of links) { const k = pairKey(l.s.id, l.t.id); if (reason.has(k)) { l.r = reason.get(k); reason.delete(k); } }
-  for (const [a, b, r] of e.links) if (reason.has(pairKey(a, b)) && byId.has(a) && byId.has(b)) links.push({ s: byId.get(a), t: byId.get(b), r });
-  relink();
-}
-
-/* The editor's tools are only fetched after a real, server-checked sign-in. */
-let editMode = null, Editor = { click: () => false };
-async function api(url, method = 'GET', body) {
-  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), cache: 'no-store' });
-  const d = await r.json().catch(() => null);
-  if (!r.ok || !d) throw Object.assign(new Error(d?.error || (r.status === 404 ? 'The editing service is not available here.' : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Request failed (' + r.status + ')')), { status: r.status });
-  return d;
-}
-function editorMsg(text, bad) { $('editorMsg').textContent = text; $('editorMsg').className = bad ? 'err' : ''; }
-$('editorToggle').onclick = () => { const on = $('editor').classList.toggle('open'); $('editorToggle').classList.toggle('on', on); if (on && !document.body.classList.contains('editor-authed')) $('edUser').focus(); };
-async function startEditor() {
-  await import(FILES.editor).then((m) => m.start({ $, esc, api, editorMsg, view, find, flyTo, pairKey, relink, addNode, neighbours, closeOverlays, blank, isFilm, REASON, TIER, cam, details: loadDetails,
-    get nodes() { return nodes; }, set nodes(v) { nodes = v; }, get links() { return links; }, set links(v) { links = v; }, get byId() { return byId; }, get linkKeys() { return linkKeys; },
-    get edits() { return edits; }, set edits(v) { edits = v; }, get rev() { return rev; }, set rev(v) { rev = v; }, get cardNode() { return cardNode; }, get version() { return dataVersion; },
-    set editMode(v) { editMode = v; }, get editMode() { return editMode; }, set linkFirst(v) { linkFirst = v; view.touch(); }, get linkFirst() { return linkFirst; }, set Editor(v) { Editor = v; } }));
-  document.body.classList.add('editor-authed');
-  store.set('mbf_was_editor', '1');
-}
-$('editorLogin').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  editorMsg('Checking…');
-  try {
-    await api('/api/session', 'POST', { user: $('edUser').value.trim(), password: $('edPass').value });
-    $('edPass').value = '';
-    await startEditor();
-    editorMsg(`Welcome back, ${$('edUser').value.trim()}. The room is yours.`);
-  } catch (err) { editorMsg(err.message, true); }
-});
-
-/* ---------- visitor sign-in ---------- */
-const VISITOR_KEY = 'mbf_visitor_v1';
-const VISITOR_LOG = 'https://script.google.com/macros/s/AKfycbxSEBfnOpxf2jZhb4Dj08caRgjJjxTGIJIDrHtowrlj8w0T7bBd4-hJsxW_oYHD6Y7v/exec';
-const entered = new Promise((go) => {
-  const g = $('visitorGate');
-  if (store.get(VISITOR_KEY)) { g.remove(); go(); return; }
-  g.classList.add('open'); $('vgFirst').focus();
-  g.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const f = $('vgFirst').value.trim(), l = $('vgLast').value.trim(), m = $('vgEmail').value.trim();
-    if (!f || !l) { $('vgErr').textContent = 'Please enter your first and last name.'; return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $('vgErr').textContent = 'Please enter a valid email address.'; return; }
-    const rec = { surname: f, lastName: l, email: m, timestamp: new Date().toISOString() };
-    // logged in the background, so nobody waits for Google
-    fetch(VISITOR_LOG, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) }).catch(() => {});
-    store.set(VISITOR_KEY, JSON.stringify({ at: Date.now() }));
-    g.classList.remove('open'); setTimeout(() => g.remove(), 400); document.activeElement?.blur?.(); go();
-  });
-});
-
 /* ---------- start ---------- */
 (async function start() {
   resize();
-  const curation = fetch('/api/edits').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const relevance = fetch(`${FILES.relevance}?${new Date().toISOString().slice(0, 10)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const sprite = new Image(); sprite.src = FILES.atlas;
   sprite.decode().then(() => createImageBitmap(sprite)).then((b) => { SPRITE.img = b; view.touch(); }).catch(() => {});
   try {
@@ -1550,8 +1381,7 @@ const entered = new Promise((go) => {
   view.fit(nodes, Math.min(W, H) * 0.035, 0);
   $('status').remove();
   document.body.classList.add('ready');
-  curation.then((d) => { if (d?.edits?.base === dataVersion) { rev = d.rev; edits = d.edits; if (edits.added.length + edits.links.length + edits.removed.length + edits.removedLinks.length) applyEdits(edits); } else if (d) rev = d.rev; });
-  await entered;
+  relevance.then((d) => { if (d?.up) applyRelevance(d); });
   if (!calm.matches) { view.unfold = 0.35; view.t0 = undefined; }
   view.touch();
   if (touch && !store.get('mbf_hold_known')) {                    // shown until the visitor has tried it once
@@ -1560,10 +1390,6 @@ const entered = new Promise((go) => {
   }
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
   idle(() => loadDetails(), { timeout: 4000 });
-  if (store.get('mbf_was_editor')) {
-    const s = await api('/api/session').catch(() => null);
-    if (s?.editor) { await startEditor().catch(() => {}); return; }   // signed-in editors see no ads
-  }
   setTimeout(() => { const a = document.createElement('script'); a.async = true; a.crossOrigin = 'anonymous';
     a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963618786590448'; document.head.append(a); }, 2500);
 })();

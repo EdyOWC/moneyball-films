@@ -1,0 +1,47 @@
+name: Publish
+# Every push to main goes live. Once a day the prices follow public interest (tools/relevance.mjs).
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '37 3 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: publish, cancel-in-progress: false }
+jobs:
+  relevance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs: { ready: '${{ steps.pages.outputs.ready }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Measure public interest
+        run: |
+          today=$(date -u +%F)
+          if [ "${{ github.event_name }}" = push ] && grep -q "\"date\":\"$today\"" public/data/relevance.json 2>/dev/null; then echo "Already measured today"; exit 0; fi
+          node tools/relevance.mjs || echo "::warning::Interest could not be measured today. Yesterday's prices stay."
+      - name: Keep the result
+        run: |
+          git add public/data/relevance.json tools/data/articles.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Relevance $(date -u +%F)"
+          git pull --rebase && git push
+      - id: pages
+        name: Is GitHub Pages switched on?
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo ready=yes >> "$GITHUB_OUTPUT"; else echo "Not yet, so nothing is published."; fi
+  deploy:
+    needs: relevance
+    if: needs.relevance.outputs.ready == 'yes'
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.out.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: public }
+      - id: out
+        uses: actions/deploy-pages@v4

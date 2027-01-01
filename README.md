@@ -1,33 +1,29 @@
-# MoneyBall Films v0.62
+# MoneyBall Films
 
-## Publish
-Double-click **PUBLISH.cmd**. The first time, it asks you to choose an editor password.
-To change that password later: `node publish.mjs --password`
+The site at **moneyballfilms.com**: an interactive galaxy of films showing how affordable titles can ride the hype of the year's blockbusters.
 
-Use this rather than drag and drop on netlify.com. Drag and drop skips the server
-functions, and then nobody can sign in to edit.
+It is fully static. Visitors need no account, there is no editor and no server, so nobody can change it from the outside. Only people with write access to this repository can.
+
+## How it is published
+Every push to `main` goes live through GitHub Pages (`.github/workflows/publish.yml`). It is free and uses no credits.
+
+## Relevance
+Once a day the same workflow runs `tools/relevance.mjs`. It compares how many people read the Wikipedia article of each person and film with the usual number, and saves the ones that are up in `public/data/relevance.json`. The price in a film's card is multiplied accordingly:
+
+| Readers, compared with usual | Price |
+|---|---|
+| under 1.5 times | no change |
+| 2 times | x1.3 |
+| 10 times | x2 |
+| 100 times or more | x3, the maximum |
+
+A person's moment reaches their films: 80% for directors and lead actors, 30% to 50% for other roles. It fades over a few weeks. These are design choices, not market data, and sit at the top of the functions `multiplier`, `measure` (tools/relevance.mjs) and `PULL` (tools/app.js).
 
 ## What is where
-| Folder | What | Public? |
-|---|---|---|
-| `public/` | the page, the graph data, the poster sheet, the editor tools | yes |
-| `netlify/functions/` | sign-in, saving, film lookups | runs on Netlify, code not public |
-| `netlify/lib/` | session signing, the list of what an editor may save | not public |
-| `tools/` | source code, dataset and build scripts, see `tools/README.md` | not public |
-
-## Settings on Netlify (Project configuration > Environment variables)
-| Name | What |
+| Folder | What |
 |---|---|
-| `EDITOR_PASSWORD` | 12+ characters. Without it, editing is locked for everyone |
-| `EDITOR_USER` | optional, `AaronSorkin` if missing |
-| `TMDB_API_KEY` | film search in the editor. Visitors never use it |
-| `EDITOR_TOKEN` | the old password, no longer read. Can be deleted |
+| `public/` | the site exactly as visitors get it |
+| `tools/` | source code, dataset and build scripts, see `tools/README.md` |
+| `CHANGES.md` | what changed in the data |
 
-Never write a password or key in a file inside `public/`.
-
-## How editing works
-- Sign-in is checked on the server and lasts 12 hours, in a cookie that page scripts cannot read.
-- Every change is checked again on the server and goes live for all visitors within minutes.
-- The last 30 versions are kept: EDITOR > Earlier versions.
-- Edits belong to the dataset they were made on (`directors-v29`). A new dataset starts clean,
-  so export the seed JSON first and send it along when asking for a new version.
+Film data and images: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Reader numbers: Wikimedia. Identifiers: Wikidata.

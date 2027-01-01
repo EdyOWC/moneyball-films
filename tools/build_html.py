@@ -8,6 +8,8 @@ css,_n=re.subn(r'  /\* touch devices have no hover.*?\n  \}\n','',css,flags=re.S
 for a,b in ((r'  #gate \{.*?#gate \.err \{[^}]*\}\n',''),(r'  #graph \{[^}]*\}\n',''),(r'  /\* editors: suppress.*?\n  body\.editor-hide-ads .*?\}\n','')):
     css,n=re.subn(a,b,css,flags=re.S); assert n,a
 css=css.replace('--muted: #64748b','--muted: #8494ab')
+css=css.replace('#editor input, #editor select, #gate input ','').replace('#vsInput, {','#vsInput {')
+css=re.sub(r'^[ \t]*(?:/\*[^*]*\*/\s*)?(?:#(?:editor|visitor|vg|ed[A-Z])|body\.editor|body:not\(\.editor)[^{}]*\{[^}]*\}[ \t]*\n','',css,flags=re.M)
 css+='''
   /* ===== v0.60 ===== */
   #galaxy, #dots { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -43,8 +45,6 @@ css+='''
   #zoomBar button:hover { color: var(--amber); }
   button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-  #visitorGate { background: rgba(5,7,12,0.62); backdrop-filter: blur(7px); }
-  #visitorPanel { background: rgba(11,17,28,0.96); }
   #status { display: flex; }
   #status.bad .filmload { display: none; }
   @media (prefers-reduced-motion: reduce) { .reel, .filmstrip .frames { animation: none !important; } }
@@ -67,20 +67,24 @@ css+='''
   .ride b { grid-column: 2; grid-row: 1; font-weight: 500; color: #fcd34d; }
   .ride:hover span { color: var(--amber); }
 
-  #editorLogin { margin: 0; }
-  #syncStatus { color: #4ade80; } #syncStatus.bad { color: #f87171; }
-  #edPersonResults .pbtn i { display: block; font-style: normal; color: var(--muted); font-size: 10px; margin-top: 2px; }
-  #historyList { max-height: 170px; overflow-y: auto; }
-  #historyList .pbtn { text-align: left; }
   #aboutBox .tmdb { margin-top: 14px; font-size: 10.5px; color: var(--muted); }
-  #ver { color: #475569; } body.editor-authed #seedVer { display: none; }
+  #ver { color: #475569; }
+  #risingBtn { display: none; margin-top: 8px; padding: 7px 12px; border: 1px solid rgba(74,222,128,0.45); border-radius: 6px; background: rgba(11,17,28,0.85); color: #86efac; font: 500 12px "DM Mono", monospace; cursor: pointer; pointer-events: auto; }
+  #risingBtn:hover { border-color: #4ade80; color: #bbf7d0; }
+  #risingBox { position: relative; width: min(560px, calc(100vw - 28px)); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  #risingBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
+  #risingBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
+  #risingBox .ride { border-top-color: var(--line); } #risingBox .ride b { color: #86efac; white-space: nowrap; }
+  #risingWhen { margin-top: 16px !important; font-size: 10.5px !important; }
+  #mUp { margin-top: 18px; padding: 12px 14px; border: 1px solid rgba(74,222,128,0.35); border-radius: 6px; background: rgba(74,222,128,0.06); font-size: 11.5px; line-height: 1.55; }
+  #mUp b { display: block; font-weight: 500; color: #86efac; } #mUp span { color: #a7b4c6; }
 
   @media (max-width: 768px) {
     header { max-width: none; right: 14px; }
     header .titleRow { max-width: calc(100% - 90px); }
     #kbdBtn { display: none; }
     #viewerSearch, .searchRow, #vsPathBox, #vsPathBox input, #vsResults { width: 230px; max-width: 230px; }
-    #vsInput, #vsPathB, #visitorPanel input { font-size: 16px !important; }
+    #vsInput, #vsPathB { font-size: 16px !important; }
     #vsResults { top: 40px; }
     #legend { display: block; bottom: 14px; left: 12px; right: 12px; max-height: 58vh; z-index: 12; }
     #legendMin { display: block !important; font-size: 18px; padding: 4px 12px; }
@@ -96,47 +100,16 @@ css+='''
     #modalBody { overflow: visible; }
     #modalClose { position: absolute; float: none; top: 14px; right: 14px; border: 1px solid var(--line); padding: 8px 12px; font-size: 12px; background: var(--panel); }
   }
-  @media (max-width: 640px) and (max-height: 700px) { #visitorPanel { padding: 22px 20px; } }
 '''
 body=re.search(r'<body>(.*?)<script>',old,re.S).group(1)
 def sub(a,b,flags=re.S):
     global body
     body,n=re.subn(a,lambda m:b,body,count=1,flags=flags); assert n,a[:60]
 sub(r'<div id="graph"></div>','<canvas id="galaxy" aria-label="Interactive map of films and the people who connect them"></canvas>\n<canvas id="dots" aria-hidden="true"></canvas>')
-sub(r'<div id="visitorPanel">','<form id="visitorPanel" novalidate>'); sub(r'(<p class="vgnote">.*?</p>)\s*</div>','<p class="vgnote">Your details are logged for access purposes only.</p>\n  </form>')
+sub(r'<div id="visitorGate">.*?(?=<div id="kbdOverlay">)','')                    # anyone may walk in
 sub(r'<div id="kbdOverlay">','<div id="kbdOverlay" class="overlay">'); sub(r'<button class="kclose" id="kbdClose">','<button class="kclose" data-close>')
 sub(r'Find a film in the network…','Find a film or person…')
-sub(r'<!-- login \(client-side.*?-->\s*<div id="editorLogin">','<form id="editorLogin">')
-sub(r'<input id="edUser"[^>]*/>','<input id="edUser" type="text" placeholder="username" autocomplete="username" />')
-sub(r'<input id="edPass"[^>]*/>','<input id="edPass" type="password" placeholder="password" autocomplete="current-password" />')
-sub(r'<button id="edLogin" class="primary">Sign in</button>\s*</div>','<button class="primary">Sign in</button>\n  </form>')
-sub(r'<div class="hint">Link by person:.*?</div>','<div class="hint">Link by person: type a name and tick their films, each with its true role. Link mode: click two nodes to connect them, or click a line to change its reason to the one selected above. Unlink mode: click a line to remove it. Open any node to remove it from the graph.</div>')
-sub(r'<option value="director">Same director</option>.*?</select>','''<option value="director">Directed by</option>
-        <option value="screenwriter">Written by</option>
-        <option value="producer">Produced by</option>
-        <option value="cinematographer">Shot by</option>
-        <option value="composer">Scored by</option>
-        <option value="cast">Stars</option>
-        <option value="location">Set in</option>
-        <option value="topic" selected>Genre / topic</option>
-        <option value="franchise">Part of franchise</option>
-        <option value="topical">Topical / news-driven relevance</option>
-        <option value="algo">Catalogue adjacency (generic)</option>
-      </select>''')
-sub(r'<select id="edLinkReason"[^>]*>','<select id="edLinkReason" title="Why are these two connected?">')
-sub(r'<div class="sec">\s*<h3>Sync across devices</h3>.*?<h3>Data</h3>.*?<button id="edLogout">Sign out</button>\s*</div>','''<div class="sec">
-      <h3>Saving</h3>
-      <div id="syncStatus" class="hint"></div>
-      <button id="edHistory">Earlier versions</button>
-      <div id="historyList"></div>
-    </div>
-
-    <div class="sec">
-      <h3>Data</h3>
-      <button id="edExport">Export seed JSON</button>
-      <button id="edReset" class="danger">Reset to built-in data</button>
-      <button id="edLogout">Sign out</button>
-    </div>''')
+sub(r'<button id="editorToggle">.*?(?=<div id="hoverCard">)','')
 sub(r'<div class="t"><span id="hcTitle"></span>','<div class="t"><span id="hcTitle"></span>')
 sub(r'<div id="edgeReset"[^>]*>(.*?)</div>','<button id="edgeReset">↺ show everything</button>')
 sub(r'<button id="legendMin" title="Minimize legend">','<button id="legendMin" title="Minimize legend" aria-label="Minimize legend">')
@@ -158,19 +131,33 @@ sub(r'<a id="mImdb".*?</a>','''<a id="mImdb" target="_blank" rel="noopener">Open
         <p>Affordable titles that can ride this film's hype, ranked by how closely they are tied to it, their rating and their estimated cost.</p>
         <div id="mRidesList"></div>
       </div>''')
-sub(r'(<div class="disclaimer">.*?</div>\s*</div>)\s*<button id="modalRemove">',re.search(r'<div class="disclaimer">.*?</div>\s*</div>',body,re.S).group(0)+'''
+sub(r'(<div class="disclaimer">.*?</div>\s*</div>)\s*<button id="modalRemove">.*?</button>',re.search(r'<div class="disclaimer">.*?</div>\s*</div>',body,re.S).group(0)+'''
       <div class="cardHead">Connections</div>
       <div id="mLinks"></div>
-      <button id="mShow">Show on the map</button>
-      <button id="modalRemove">''')
+      <button id="mShow">Show on the map</button>''')
+
 sub(r'(<p class="aboutCredit">.*?</p>)',re.search(r'<p class="aboutCredit">.*?</p>',body,re.S).group(0)+'\n      <p class="tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>')
 sub(r'<div id="gate">.*?(?=<div id="status">)',''); sub(r'<div id="statusPct">0%</div>',''); sub(r'<div id="statusSub"></div>','')
 sub(r'<div class="fill" id="filmFill"></div>','')
-sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.62</div>')
+sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.70</div>')
+sub(r'<div id="vsResults"></div>','<div id="vsResults"></div>\n    <button id="risingBtn">▲ Rising now</button>')
+sub(r'(<div class="value" id="mCost"></div>)','<div class="value" id="mCost"></div>')
+sub(r'<div id="costBox">','<div id="mUp"></div>\n      <div id="costBox">')
+sub(r'\(which has no public API\)\.</div>','(which has no public API). Relevance compares the last week of Wikipedia readers with the usual level.</div>')
+sub(r'<dt>Adjusted to 2026 \(3%/yr\)</dt>','<dt>In today\'s money (3%/yr)</dt>')
+sub(r'(<div class="overlay" id="aboutOverlay">)','''<div class="overlay" id="risingOverlay">
+  <div id="risingBox">
+    <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
+    <h2 class="display">Rising now</h2>
+    <p>When people suddenly read about someone, competition for their films grows, and so does the price. Each day the map compares the last week of Wikipedia readers with the usual level: twice the readers adds 30%, ten times the readers doubles the price.</p>
+    <div id="risingList"></div>
+    <p id="risingWhen"></p>
+  </div>
+</div>
+
+<div class="overlay" id="aboutOverlay">''')
 names=json.load(open('data/names.json'))
-for f in glob.glob('../public/data/editor.*'): os.remove(f)
-ed=open('editor.js','rb').read(); names['editor']='/data/editor.%s.js'%hashlib.sha256(ed).hexdigest()[:10]
-open('../public'+names['editor'],'wb').write(ed)
+names={k:v.lstrip('/') for k,v in names.items() if k!='editor'}; names['relevance']='data/relevance.json'
 app=open('app.js',encoding='utf8').read()
 html=f'''<!doctype html>
 <html lang="en">
@@ -178,8 +165,13 @@ html=f'''<!doctype html>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>MoneyBall Films</title>
-<meta name="description" content="An interactive galaxy of 1,600+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
+<meta name="description" content="An interactive galaxy of 2,500+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
 <meta name="theme-color" content="#080c14" />
+<link rel="canonical" href="https://moneyballfilms.com/" />
+<meta property="og:title" content="MoneyBall Films" />
+<meta property="og:description" content="An interactive galaxy of 2,500+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
+<meta property="og:url" content="https://moneyballfilms.com/" />
+<meta property="og:type" content="website" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080c14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Cg fill='%23f59e0b'%3E%3Ccircle cx='16' cy='10.5' r='1.8'/%3E%3Ccircle cx='21' cy='14' r='1.8'/%3E%3Ccircle cx='19' cy='20' r='1.8'/%3E%3Ccircle cx='13' cy='20' r='1.8'/%3E%3Ccircle cx='11' cy='14' r='1.8'/%3E%3C/g%3E%3C/svg%3E" />
 <script>const FILES={json.dumps(names)};const GRAPH=fetch(FILES.graph);</script>
 <link rel="preload" as="image" href="{names['atlas']}" />
