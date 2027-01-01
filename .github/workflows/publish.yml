@@ -21,9 +21,12 @@ jobs:
           today=$(date -u +%F)
           if [ "${{ github.event_name }}" = push ] && grep -q "\"date\":\"$today\"" public/data/relevance.json 2>/dev/null; then echo "Already measured today"; exit 0; fi
           node tools/relevance.mjs || echo "::warning::Interest could not be measured today. Yesterday's prices stay."
+      - name: Prizes, once a month
+        run: if [ ! -f tools/data/awards.json ] || { [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%d)" = 02 ]; }; then node tools/awards.mjs || echo "::warning::Prizes could not be updated."; fi
       - name: Keep the result
         run: |
-          git add public/data/relevance.json tools/data/articles.json 2>/dev/null || true
+          git add public/data/relevance.json tools/data/articles.json || true
+          if [ -f tools/data/awards.json ]; then git add tools/data/awards.json; fi
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
