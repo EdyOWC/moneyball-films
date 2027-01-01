@@ -77,6 +77,7 @@ function applyRelevance(d) {
   view.touch();
 }
 let hot = new Set(), risingDate = '';
+let prizes = {};                 // film id -> [price multiplier, what it won]
 const shownAsHot = (n, u) => u.x >= 1.3 && u.views >= 300;
 const timesText = (t) => (t >= 10 ? Math.round(t) : t.toFixed(1)) + '×';
 /** One plain sentence on why this is up. */
@@ -93,22 +94,22 @@ function vodCost(m) {
 }
 function baseCost(m) {
   const BASE = 10000, ANCHOR_BONUS = 5000, WINDOW_DAYS = 270;
-  const r2 = (x) => +x.toFixed(2);
+  const r2 = (x) => +x.toFixed(2), prize = prizes[m.id]?.[0] || 1, won = prize > 1 ? ` × ${prize} awards` : '';
   if (m.type === 'anchor') {
     const days = m.date ? (Date.now() - new Date(m.date)) / 864e5 : -Infinity;
     if (days < WINDOW_DAYS) return { mode: 'theatrical', text: 'Not for sale',
       note: 'Inside its theatrical window — studios will not license the event film of the year to VOD catalogues at any price. Check back when the window closes.' };
     const buzz = Math.min(2.5, 1 + Math.log10(1 + m.pop) * 0.5), star = Math.min(2, 1 + Math.log10(1 + m.star) * 0.35);
-    const value = Math.max(250000, m.budget ? m.budget * 0.025 : 750000) * buzz * star;
+    const value = Math.max(250000, m.budget ? m.budget * 0.025 : 750000) * buzz * star * prize;
     return { mode: 'anchor', value, text: money(value), star: r2(star),
-      note: `Post-theatrical license: ${m.budget ? '2.5% of ' + money(m.budget) + ' budget' : money(750000) + ' baseline (budget unreported)'} × ${r2(buzz)} buzz × ${r2(star)} star` };
+      note: `Post-theatrical license: ${m.budget ? '2.5% of ' + money(m.budget) + ' budget' : money(750000) + ' baseline (budget unreported)'} × ${r2(buzz)} buzz × ${r2(star)} star${won}` };
   }
   const age = m.year ? Math.max(0, TARGET_YEAR - m.year) : 0;
   const agePenalty = m.type === 'tier_1_classic' ? 1 : Math.max(0.3, 1 - age * 0.04);
   const quality = Math.max(0.25, m.vote / 5), buzz = 1 + Math.log10(1 + m.pop) * 0.5, star = 1 + Math.log10(1 + m.star) * 0.35;
-  const bonus = ANCHOR_BONUS * m.anchorLinks, value = BASE * agePenalty * quality * buzz * star + bonus;
+  const bonus = ANCHOR_BONUS * m.anchorLinks, value = BASE * agePenalty * quality * buzz * star * prize + bonus;
   return { mode: 'catalogue', value, text: money(value), star: r2(star),
-    note: `${money(BASE)} base × ${r2(agePenalty)} age × ${r2(quality)} quality × ${r2(buzz)} buzz × ${r2(star)} star` + (bonus ? ` + ${money(bonus)} anchor-adjacency bonus` : '') };
+    note: `${money(BASE)} base × ${r2(agePenalty)} age × ${r2(quality)} quality × ${r2(buzz)} buzz × ${r2(star)} star${won}` + (bonus ? ` + ${money(bonus)} anchor-adjacency bonus` : '') };
 }
 function nodeSize(type, d) {
   const B = 7;
@@ -665,7 +666,7 @@ function ridesFor(a) {
     for (const { n: f, r: r2 } of neighbours(m)) add(f, Math.min(W8[r], W8[r2]) + 0.4 * Math.max(W8[r], W8[r2]), m.title + (m.type === 'franchise_hub' ? ' franchise' : m.type === 'topic_hub' ? ' theme' : m.type === 'location_hub' ? ' setting' : ''));
   }
   return [...seen.values()].map((x) => ({ ...x, cost: vodCost(x.f) }))
-    .map((x) => ({ ...x, rank: x.score * (rising.get(x.f)?.x || 1) * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
+    .map((x) => ({ ...x, rank: x.score * (rising.get(x.f)?.x || 1) * (prizes[x.f.id]?.[0] || 1) * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
     .filter(function (x) { this[x.via] = (this[x.via] || 0) + 1; return this[x.via] <= 2; }, {}).slice(0, RIDES);   // a mix, not one person's whole filmography
 }
 async function openCard(n) {
@@ -699,7 +700,8 @@ async function openCard(n) {
     $('mBudget').textContent = n.budget ? money(n.budget) : 'Not reported';
     $('mInflated').textContent = n.budget && n.year ? money(n.budget * 1.03 ** Math.max(0, TARGET_YEAR - n.year)) : '—';
     $('mCast').textContent = '—';
-    $('mCost').textContent = c.text; $('mFormula').textContent = c.note;
+    $('mAwards').textContent = prizes[n.id]?.[1] || ''; $('mAwardsRow').style.display = prizes[n.id] ? '' : 'none';
+    $('mCost').textContent = c.text; $('mFormula').textContent = c.note; document.querySelector('#costBox .scope').style.display = c.mode === 'catalogue' ? '' : 'none';
   }
   const u = rising.get(n), c2 = film && u ? vodCost(n) : null;
   $('mUp').style.display = u ? '' : 'none';
@@ -730,7 +732,7 @@ $('risingBtn').onclick = () => {
   const films = [...rising].filter(([n, u]) => isFilm(n) && vodCost(n).value && n.type !== 'anchor').sort((a, b) => b[1].x - a[1].x || b[0].vote - a[0].vote), seen = {};
   const mixed = films.filter(([, u]) => { const k = u.via?.id || Math.random(); return (seen[k] = (seen[k] || 0) + 1) <= 3; }).slice(0, 10).map(([n]) => n);
   const who = [...hot].filter((n) => n.type === 'person').slice(0, 8);
-  $('risingList').innerHTML = (who.length ? '<div class="cardHead">People</div>' + who.map(row).join('') : '') + (mixed.length ? '<div class="cardHead">Films whose price is up</div>' + mixed.map(row).join('') : '');
+  $('risingList').innerHTML = (who.length ? '<div class="cardHead">People</div>' + who.map(row).join('') : '') + (mixed.length ? '<div class="cardHead">Films whose estimate is up</div>' + mixed.map(row).join('') : '');
   $('risingWhen').textContent = `Updated ${longDate(risingDate)}`;
   $('risingOverlay').classList.add('open'); $('risingBox').scrollTop = 0;
 };
@@ -783,6 +785,7 @@ $('legendToggle').onclick = () => { legendOpen(true, true); fitLegend(); };
   $('status').remove();
   document.body.classList.add('ready');
   relevance.then((d) => { if (d?.up) applyRelevance(d); });
+  fetch(FILES.awards).then((r) => (r.ok ? r.json() : {})).then((d) => { prizes = d; }).catch(() => {});
   if (!calm.matches) { view.unfold = 0.35; view.t0 = undefined; }
   view.touch();
   if (touch && !store.get('mbf_hold_known')) {                    // shown until the visitor has tried it once

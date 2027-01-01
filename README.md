@@ -21,6 +21,17 @@ Two checks run before anything is shown. A renamed article is added up with its 
 
 Once a person has about 4 times the usual readers, it reaches their films: 80% for directors and lead actors, 30% to 50% for other roles. It fades over a few weeks. These are design choices, not market data, and sit at the top of the functions `multiplier`, `measure` (tools/relevance.mjs) and `PULL` (tools/app.js).
 
+## Awards
+Collected from Wikidata once a month by `tools/awards.mjs`, and added to the estimate:
+
+| Prize | Adds |
+|---|---|
+| Best Picture Oscar, Palme d'Or, Golden Lion, Golden Bear | 35%, and 10% for each further one |
+| Best film at the BAFTAs, Césars, Ophirs, Golden Globes or European Film Awards, International or Animated Feature Oscar | 15%, and 5% for each further one |
+| Each other Oscar | 5%, up to 20% |
+
+The maximum is x1.7. Like the rest of the formula this is a design choice, not market data.
+
 ## What is where
 | Folder | What |
 |---|---|

@@ -26,7 +26,7 @@ jobs:
       - name: Keep the result
         run: |
           git add public/data/relevance.json tools/data/articles.json || true
-          if [ -f tools/data/awards.json ]; then git add tools/data/awards.json; fi
+          if [ -f tools/data/awards.json ]; then git add tools/data/awards.json public/data/awards.json; fi
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

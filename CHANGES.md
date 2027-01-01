@@ -1,3 +1,10 @@
+# v0.71, 1 Jan 2027
+
+Major awards now count in the estimate, for 454 films (weights in README.md). The card lists them and says what license the price assumes.
+"Rising now" says plainly that the price rise is an estimate.
+
+---
+
 # v0.70, 1 Jan 2027
 
 The site moved from Netlify to GitHub Pages at moneyballfilms.com and is now fully static: no entry form, no editor, no server.

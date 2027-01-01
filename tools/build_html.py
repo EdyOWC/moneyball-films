@@ -77,6 +77,8 @@ css+='''
   #risingBox .ride { border-top-color: var(--line); } #risingBox .ride b { color: #86efac; white-space: nowrap; }
   body:has(.overlay.open) #zHint, body:has(.overlay.open) #cHint { display: none !important; }
   #risingWhen { margin-top: 16px !important; font-size: 10.5px !important; }
+  #costBox .scope { margin-top: 2px; font-size: 10.5px; line-height: 1.5; color: #a7b4c6; }
+  html { color-scheme: dark; } .overlay * { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
   #mUp { margin-top: 18px; padding: 12px 14px; border: 1px solid rgba(74,222,128,0.35); border-radius: 6px; background: rgba(74,222,128,0.06); font-size: 11.5px; line-height: 1.55; }
   #mUp b { display: block; font-weight: 500; color: #86efac; } #mUp span { color: #a7b4c6; }
 
@@ -140,9 +142,10 @@ sub(r'(<div class="disclaimer">.*?</div>\s*</div>)\s*<button id="modalRemove">.*
 sub(r'(<p class="aboutCredit">.*?</p>)',re.search(r'<p class="aboutCredit">.*?</p>',body,re.S).group(0)+'\n      <p class="tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>')
 sub(r'<div id="gate">.*?(?=<div id="status">)',''); sub(r'<div id="statusPct">0%</div>',''); sub(r'<div id="statusSub"></div>','')
 sub(r'<div class="fill" id="filmFill"></div>','')
-sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.70</div>')
+sub(r'<div id="ver">v0.58</div>\s*<div id="seedVer"></div>','<div id="ver">v0.71</div>')
 sub(r'<div id="vsResults"></div>','<div id="vsResults"></div>\n    <button id="risingBtn">▲ Rising now</button>')
-sub(r'(<div class="value" id="mCost"></div>)','<div class="value" id="mCost"></div>')
+sub(r'(<div class="value" id="mCost"></div>)','<div class="value" id="mCost"></div>\n        <div class="scope">Assumes a non-exclusive license for 1 year in one small market, such as Israel</div>')
+sub(r'(<div><dt>Star power ★</dt><dd id="mStar"></dd></div>)','<div><dt>Star power ★</dt><dd id="mStar"></dd></div>\n        <div id="mAwardsRow" style="grid-column:1/-1"><dt>Major awards</dt><dd id="mAwards"></dd></div>')
 sub(r'<div id="costBox">','<div id="mUp"></div>\n      <div id="costBox">')
 sub(r'\(which has no public API\)\.</div>','(which has no public API). Relevance compares the last week of Wikipedia readers with the usual level.</div>')
 sub(r'<dt>Adjusted to 2026 \(3%/yr\)</dt>','<dt>In today\'s money (3%/yr)</dt>')
@@ -150,7 +153,7 @@ sub(r'(<div class="overlay" id="aboutOverlay">)','''<div class="overlay" id="ris
   <div id="risingBox">
     <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
     <h2 class="display">Rising now</h2>
-    <p>When people suddenly read about someone, competition for their films grows, and so does the price. Each day the map compares the last week of Wikipedia readers with the usual level: twice the readers adds 30%, ten times the readers doubles the price.</p>
+    <p>When people suddenly read about someone, competition for their films is likely to grow. This is our estimate of what that does to a price, not market data. Each day the map compares the last week of Wikipedia readers with the usual level: twice the readers adds 30%, ten times the readers doubles the estimate.</p>
     <div id="risingList"></div>
     <p id="risingWhen"></p>
   </div>
@@ -158,7 +161,7 @@ sub(r'(<div class="overlay" id="aboutOverlay">)','''<div class="overlay" id="ris
 
 <div class="overlay" id="aboutOverlay">''')
 names=json.load(open('data/names.json'))
-names={k:v.lstrip('/') for k,v in names.items() if k!='editor'}; names['relevance']='data/relevance.json'
+names={k:v.lstrip('/') for k,v in names.items() if k!='editor'}; names['relevance']='data/relevance.json'; names['awards']='data/awards.json'
 app=open('app.js',encoding='utf8').read()
 html=f'''<!doctype html>
 <html lang="en">
