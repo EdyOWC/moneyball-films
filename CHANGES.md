@@ -1,3 +1,10 @@
+# v0.73, 1 Jan 2027
+
+The galaxy is wider and looser: neighbors sit more than twice as far apart, and the crowded middle is spread out. On an upright phone it stands on its side.
+The dots on the lines move about a third as fast, and never race on long lines when you zoom in.
+
+---
+
 # v0.72, 1 Jan 2027
 
 The base price went from $10,000 to $5,000, and the bonus per blockbuster link from $5,000 to $2,500, so every catalogue estimate is half of what it was.

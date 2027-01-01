@@ -151,6 +151,7 @@ function unpack(raw) {
     return { id, type, title, year, poster, slot, x, y, pop, vote, star, budget, links: [],
       date: type === 'anchor' ? extra || '' : '', role: type === 'person' ? extra || '' : '', author: type === 'book_hub' ? extra || '' : '' };
   });
+  if (innerHeight > innerWidth) for (const n of nodes) [n.x, n.y] = [n.y, n.x];      // the galaxy is wide; stand it up on an upright phone
   links = [];
   for (let i = 0; i < raw.l.length; i += 3) links.push({ s: nodes[raw.l[i]], t: nodes[raw.l[i + 1]], r: raw.reasons[raw.l[i + 2]] });
   relink();
@@ -179,7 +180,7 @@ const canvas = $('galaxy'), ctx = canvas.getContext('2d', { alpha: false });
 const dotsCanvas = $('dots'), dtx = dotsCanvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const cam = { x: 0, y: 0, k: 0.05 };
-const MIN_K = 0.012, MAX_K = 9;
+const MIN_K = 0.006, MAX_K = 9;
 const toScreen = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
 const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
 
@@ -207,9 +208,10 @@ const view = {
 
 /* On-screen half-sizes. Far away, nodes stop shrinking so the galaxy stays readable. */
 function halfSize(n) {
-  if (n.type === 'person') { const r = Math.max(n.val * 1.35 * cam.k, touch ? 1.6 : 1.9); return [r, r]; }
-  if (!isFilm(n)) { const r = Math.max(n.val * 1.4 * cam.k, 3.2); return [r, r]; }
-  const h = Math.max(n.val * 1.425 * cam.k, n.type === 'anchor' ? 13 : 4.8);
+  const m = W < 768 ? 0.74 : 1;
+  if (n.type === 'person') { const r = Math.max(n.val * 2.2 * cam.k, 1.5 * m); return [r, r]; }
+  if (!isFilm(n)) { const r = Math.max(n.val * 2.3 * cam.k, 2.6 * m); return [r, r]; }
+  const h = Math.max(n.val * 2.35 * cam.k, (n.type === 'anchor' ? 11 : 3.6) * m);
   return [h / 1.5, h];
 }
 
@@ -248,7 +250,7 @@ function draw() {
     p.moveTo(x1, y1); p.lineTo(x2, y2);
   }
   const thin = Math.min(1, Math.sqrt(8000 / links.length) + Math.max(0, k - 0.1) * 1.5);      // a dense map needs quieter lines from afar
-  const STYLE = { on: [1, path ? 4 : 3], off: [0.05 * thin, 0.4], a: [0.42, 1.1], n: [0.15 * thin * (fast ? 1.8 : 1), 0.6] };
+  const STYLE = { on: [1, path ? 4 : 3], off: [0.05 * thin, 0.4], a: [0.42, 1.1], n: [0.12 * thin * (fast ? 1.8 : 1), 0.6] };
   for (const pass of ['off', 'n', 'a', 'on']) for (const [key, p] of batch) {
     const [r, s] = key.split('|');
     if (s !== pass) continue;
@@ -360,8 +362,10 @@ function draw() {
 }
 
 /* ---------- moving dots: recommendation flow out of the anchors ---------- */
-let dotsOn = false;
+let dotsOn = false, dotsAt = 0;
+const DOT = { trip: 12000, top: 40 };       // ms from end to end on short lines; pixels a second at most on long ones
 function drawDots(t) {
+  const dt = Math.min(100, t - dotsAt); dotsAt = t;
   dtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   dtx.clearRect(0, 0, W, H);
   dotsOn = false;
@@ -374,8 +378,9 @@ function drawDots(t) {
     if ((a.sx < 0 && b.sx < 0) || (a.sx > W && b.sx > W) || (a.sy < 0 && b.sy < 0) || (a.sy > H && b.sy > H)) continue;
     dotsOn = true;
     dtx.fillStyle = REASON[l.r].color;
+    l.phase = ((l.phase ?? Math.random()) + dt * Math.min(1 / DOT.trip, DOT.top / 1000 / Math.max(1, Math.hypot(b.sx - a.sx, b.sy - a.sy)))) % 1;
     for (let i = 0; i < count; i++) {
-      const f = ((t / 4200 + i / count + (l.phase ??= Math.random())) % 1), x = a.sx + (b.sx - a.sx) * f, y = a.sy + (b.sy - a.sy) * f;
+      const f = (l.phase + i / count) % 1, x = a.sx + (b.sx - a.sx) * f, y = a.sy + (b.sy - a.sy) * f;
       dtx.globalAlpha = Math.min(1, Math.min(f, 1 - f) * 8) * (set ? 1 : 0.8);
       dtx.fillRect(x - r, y - r, r * 2, r * 2);
     }
@@ -782,6 +787,7 @@ $('legendToggle').onclick = () => { legendOpen(true, true); fitLegend(); };
     unpack(await r.json());
   } catch (e) { $('statusText').textContent = 'The network could not be loaded. Please refresh the page.'; $('status').classList.add('bad'); console.error(e); return; }
   view.fit(nodes, Math.min(W, H) * 0.035, 0);
+  if (W < 768) cam.k *= 1.5;              // a phone opens closer in; the frame button shows the whole galaxy
   $('status').remove();
   document.body.classList.add('ready');
   relevance.then((d) => { if (d?.up) applyRelevance(d); });
