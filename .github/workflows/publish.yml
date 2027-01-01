@@ -13,6 +13,7 @@ jobs:
     outputs: { ready: '${{ steps.pages.outputs.ready }}' }
     steps:
       - uses: actions/checkout@v5
+        with: { ref: main }
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Measure public interest
@@ -27,7 +28,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Relevance $(date -u +%F)"
-          git pull --rebase && git push
+          git pull --rebase -X theirs && git push
       - id: pages
         name: Is GitHub Pages switched on?
         env: { GH_TOKEN: '${{ github.token }}' }

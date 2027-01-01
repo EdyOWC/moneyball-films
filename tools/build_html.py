@@ -75,6 +75,7 @@ css+='''
   #risingBox h2 { margin: 0 0 8px; font-size: 24px; font-weight: 700; }
   #risingBox p { margin: 0; font-size: 12px; line-height: 1.65; color: #94a3b8; }
   #risingBox .ride { border-top-color: var(--line); } #risingBox .ride b { color: #86efac; white-space: nowrap; }
+  body:has(.overlay.open) #zHint, body:has(.overlay.open) #cHint { display: none !important; }
   #risingWhen { margin-top: 16px !important; font-size: 10.5px !important; }
   #mUp { margin-top: 18px; padding: 12px 14px; border: 1px solid rgba(74,222,128,0.35); border-radius: 6px; background: rgba(74,222,128,0.06); font-size: 11.5px; line-height: 1.55; }
   #mUp b { display: block; font-weight: 500; color: #86efac; } #mUp span { color: #a7b4c6; }

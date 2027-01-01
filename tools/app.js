@@ -66,10 +66,10 @@ const PULL = { director: 0.8, cast: 0.8, screenwriter: 0.5, composer: 0.4, cinem
 const longDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 function applyRelevance(d) {
   rising = new Map();
-  for (const [id, [x, times, peak, views, died]] of Object.entries(d.up)) { const n = byId.get(/^\d+$/.test(id) ? +id : id); if (n) rising.set(n, { x, times, peak, views, died, via: null }); }
-  for (const [p, u] of [...rising]) if (p.type === 'person') for (const l of p.links) {
+  for (const [id, [x, times, peak, views, died]] of Object.entries(d.up)) { const n = byId.get(/^\d+$/.test(id) ? +id : id); if (n && x >= 1.3) rising.set(n, { x, times, peak, views, died, via: null }); }
+  for (const [p, u] of [...rising]) if (p.type === 'person' && u.x >= 1.6) for (const l of p.links) {     // four times the usual readers, or their films do not notice
     const f = l.s === p ? l.t : l.s, x = 1 + (u.x - 1) * (PULL[l.r] || 0), had = rising.get(f);
-    if (isFilm(f) && x >= 1.1 && (!had || x > had.x)) rising.set(f, { x: +x.toFixed(2), times: u.times, peak: u.peak, views: u.views, died: u.died, via: p });
+    if (isFilm(f) && x >= 1.2 && (!had || x > had.x)) rising.set(f, { x: +x.toFixed(2), times: u.times, peak: u.peak, views: u.views, died: u.died, via: p });
   }
   hot = new Set([...rising].filter(([n, u]) => !u.via && shownAsHot(n, u)).sort((a, b) => b[1].x - a[1].x || b[1].views - a[1].views).slice(0, 24).map(([n]) => n));
   risingDate = d.date;

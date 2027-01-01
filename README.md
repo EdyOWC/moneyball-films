@@ -12,14 +12,14 @@ Once a day the same workflow runs `tools/relevance.mjs`. It compares how many pe
 
 | Readers, compared with usual | Price |
 |---|---|
-| under 1.5 times | no change |
+| under 2 times | no change |
 | 2 times | x1.3 |
 | 10 times | x2 |
 | 100 times or more | x3, the maximum |
 
 Two checks run before anything is shown. A renamed article is added up with its old name, because a new page starts from zero and would look like a sensation. A death is only mentioned when Wikidata has the date, it is at least 2 days old, and Wikipedia has moved the person from its living people to that year's deaths.
 
-A person's moment reaches their films: 80% for directors and lead actors, 30% to 50% for other roles. It fades over a few weeks. These are design choices, not market data, and sit at the top of the functions `multiplier`, `measure` (tools/relevance.mjs) and `PULL` (tools/app.js).
+Once a person has about 4 times the usual readers, it reaches their films: 80% for directors and lead actors, 30% to 50% for other roles. It fades over a few weeks. These are design choices, not market data, and sit at the top of the functions `multiplier`, `measure` (tools/relevance.mjs) and `PULL` (tools/app.js).
 
 ## What is where
 | Folder | What |

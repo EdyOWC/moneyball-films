@@ -72,7 +72,7 @@ export function measure(views) {                                  // daily views
   for (let age = 1; age <= 53; age++) { const w = week(end - age); peak = Math.max(peak, w); level = Math.max(level, w * Math.exp(-age / 12)); }   // a big moment fades over weeks, not overnight
   return { now: now / usual, peak: peak / usual, times: level / usual, views: now };
 }
-export const multiplier = (times) => (times < 1.5 ? 1 : Math.min(3, 1 + Math.log10(times)));   // 2 times the readers = x1.3, 10 times = x2, 100 times = x3
+export const multiplier = (times) => (times < 2 ? 1 : Math.min(3, 1 + Math.log10(times)));   // 2 times the readers = x1.3, 10 times = x2, 100 times = x3
 
 async function main() {
   const file = at('data/articles.json');
