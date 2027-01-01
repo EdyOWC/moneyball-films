@@ -1,3 +1,10 @@
+# v0.70, 1 Jan 2027
+
+The site moved from Netlify to GitHub Pages at moneyballfilms.com and is now fully static: no entry form, no editor, no server.
+Prices follow public interest, measured once a day. See README.md.
+
+---
+
 # What changed in the data (v28 to v29)
 
 1,500 new entities: 850 films, 549 people and 101 hubs. Connections went from 3,870 to 12,561.
