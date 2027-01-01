@@ -1,0 +1,9 @@
+{
+  "name": "moneyball-tools",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "d3-force-3d": "^3.0.5"
+  }
+}

@@ -1,0 +1,3077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MoneyBall Films</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963618786590448"
+     crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/force-graph@1/dist/force-graph.min.js"></script>
+<style>
+  :root {
+    --bg: #080c14; --panel: #0b111c; --line: #1e293b;
+    --text: #e2e8f0; --muted: #64748b; --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "DM Mono", ui-monospace, monospace; overflow: hidden; }
+  .display { font-family: "Playfair Display", serif; }
+
+  #graph { position: fixed; inset: 0; }
+
+  header { position: fixed; top: 24px; left: 24px; z-index: 10; }
+  header .titleRow { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
+  header p { margin: 4px 0 0; font-size: 11px; color: var(--muted); pointer-events: none; }
+  #aboutBtn {
+    width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--muted);
+    background: transparent; color: var(--muted); font: 500 12px "DM Mono", monospace;
+    cursor: pointer; line-height: 1; padding: 0;
+  }
+  #aboutBtn:hover { border-color: var(--amber); color: var(--amber); }
+  #kbdBtn { width: 30px; height: 22px; border-radius: 5px; border: 1px solid var(--muted);
+    background: transparent; color: var(--muted); cursor: pointer; padding: 0; display: inline-flex;
+    align-items: center; justify-content: center; }
+  #kbdBtn:hover { border-color: var(--amber); color: var(--amber); }
+  #kbdOverlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+    background: rgba(4,7,12,0.72); backdrop-filter: blur(3px); }
+  #kbdOverlay.open { display: flex; }
+  #kbdPanel { width: min(440px, 90vw); background: #0b111c; border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; color: #cbd5e1; font: 13px "DM Mono", monospace; }
+  #kbdPanel h3 { margin: 0 0 14px; font: 600 15px "DM Mono", monospace; color: #e2e8f0; }
+  #kbdPanel .krow { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
+  #kbdPanel kbd { min-width: 22px; padding: 3px 7px; text-align: center; background: #1e293b; color: #f1f5f9;
+    border-radius: 5px; border: 1px solid #334155; font: 600 12px "DM Mono", monospace; }
+  #kbdPanel .kdesc { color: #94a3b8; }
+  #kbdPanel .kclose { margin-top: 18px; width: 100%; padding: 9px; border: 0; border-radius: 8px;
+    background: var(--amber); color: #1a1206; font: 600 12px "DM Mono", monospace; cursor: pointer; }
+
+/* ---- hover hint: press Z to zoom, C to jump links ---- */
+(() => {
+  let hint;
+  function ensure() { if (!hint) { hint = document.createElement('div'); hint.id = 'zHint'; document.body.appendChild(hint); } return hint; }
+  setInterval(() => {
+    const h = ensure();
+    if (hoverNode && !cKeyArmed) { h.textContent = 'Z zoom in · X out · C jump a link'; h.style.display = 'block'; }
+    else if (!hoverNode) { h.style.display = 'none'; }
+  }, 120);
+})();
+
+/* ---- viewer search ---- */
+  #viewerSearch { position: relative; margin-top: 12px; width: 200px; max-width: 200px; pointer-events: auto; }
+  #viewerSearch input {
+    width: 100%; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid var(--line); background: rgba(6,10,16,0.85); color: var(--text);
+    font: 12px "DM Mono", monospace; backdrop-filter: blur(6px);
+  }
+  #viewerSearch input:focus { outline: none; border-color: var(--amber); }
+  #vsResults {
+    position: absolute; top: 100%; left: 0; width: 200px; max-width: 200px; box-sizing: border-box; margin-top: 4px; z-index: 15;
+    background: rgba(11,17,28,0.96); border: 1px solid var(--line); border-radius: 6px;
+    overflow: hidden; display: none;
+  }
+  #vsResults.open { display: block; }
+  .searchRow { display: flex; gap: 6px; align-items: stretch; width: 200px; }
+  .searchRow #vsInput { flex: 1; }
+  #vsModeBtn { flex-shrink: 0; width: 38px; border: 1px solid var(--line); border-radius: 6px;
+    background: #0b111c; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #vsModeBtn:hover { border-color: var(--amber); color: #cbd5e1; }
+  #vsModeBtn.on { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.08); }
+  #vsPathBox { display: none; margin-top: 6px; flex-direction: column; gap: 6px; width: 200px; }
+  #vsPathBox.open { display: flex; }
+  #vsPathBox input { width: 200px; max-width: 200px; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: #060a10; color: #e2e8f0; font: 12px "DM Mono", monospace; }
+  #vsPathBox input:focus { outline: none; border-color: var(--amber); }
+  .pathBtnRow { display: flex; gap: 6px; }
+  #vsPathGo { flex: 1; padding: 8px; border: 0; border-radius: 6px; background: var(--amber); color: #1a1206;
+    font: 600 12px "DM Mono", monospace; cursor: pointer; }
+  #vsPathClear { flex-shrink: 0; width: 34px; border: 1px solid var(--line); border-radius: 6px;
+    background: #0b111c; color: #94a3b8; font: 600 13px "DM Mono", monospace; cursor: pointer; }
+  #vsPathClear:hover { border-color: #f87171; color: #f87171; }
+  #vsPathMsg { font: 11px "DM Mono", monospace; color: #94a3b8; line-height: 1.5; }
+  #vsPathMsg .hop { color: var(--amber); }
+  #vsModeTip { display: none; position: absolute; top: 100%; left: 0; margin-top: 6px; z-index: 40;
+    max-width: 300px; padding: 8px 10px; background: #0b111c; border: 1px solid var(--amber);
+    border-radius: 6px; color: #cbd5e1; font: 11px "DM Mono", monospace; line-height: 1.5; }
+  #vsModeTip.show { display: block; }
+  #visitorGate { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center;
+    background: #05070c; }
+  #visitorGate.open { display: flex; }
+  #visitorPanel { width: min(400px, 90vw); background: #0b111c; border: 1px solid var(--line); border-radius: 16px;
+    padding: 34px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  #visitorPanel h2 { margin: 0 0 6px; font-size: 26px; color: #f1f5f9; }
+  #visitorPanel .vgsub { margin: 0 0 22px; font: 12px "DM Mono", monospace; color: #94a3b8; line-height: 1.5; }
+  #visitorPanel input { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 11px 13px;
+    border-radius: 8px; border: 1px solid var(--line); background: #060a10; color: #e2e8f0;
+    font: 13px "DM Mono", monospace; }
+  #visitorPanel input:focus { outline: none; border-color: var(--amber); }
+  #vgErr { min-height: 16px; margin: 2px 0 10px; font: 11px "DM Mono", monospace; color: #f87171; }
+  #vgSubmit { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--amber); color: #1a1206;
+    font: 600 13px "DM Mono", monospace; cursor: pointer; }
+  #vgSubmit:hover { filter: brightness(1.06); }
+  #vgSubmit:disabled { opacity: 0.6; cursor: default; }
+  #visitorPanel .vgnote { margin: 14px 0 0; font: 10px "DM Mono", monospace; color: #475569; }
+
+  #zHint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
+    padding: 6px 12px; background: rgba(11,17,28,0.9); border: 1px solid var(--line); border-radius: 20px;
+    color: #94a3b8; font: 11px "DM Mono", monospace; display: none; pointer-events: none; }
+  #cHint { position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 41;
+    max-width: 380px; padding: 10px 14px; background: rgba(11,17,28,0.96); border: 1px solid var(--amber);
+    border-radius: 10px; color: #cbd5e1; font: 11px "DM Mono", monospace; line-height: 1.7; display: none; }
+  #cHint b { color: var(--amber); }
+  #cHint .ci { display: inline-block; width: 16px; height: 16px; line-height: 16px; text-align: center;
+    background: var(--amber); color: #1a1206; border-radius: 4px; font-weight: 600; margin-right: 4px; }
+  #cHint em { color: #64748b; font-style: normal; }
+  #cHint .ck { display: inline-block; min-width: 14px; padding: 0 3px; text-align: center; background: #1e293b;
+    color: #cbd5e1; border-radius: 3px; font-weight: 600; }
+  .vsItem { padding: 7px 10px; font-size: 11.5px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .vsItem > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .vsItem:hover { background: #0f172a; }
+  .vsItem .yr { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+
+  #legend {
+    position: fixed; bottom: 24px; left: 24px; z-index: 10; pointer-events: none;
+    background: rgba(15,23,42,0.8); border: 1px solid var(--line);
+    border-radius: 6px; padding: 14px 16px; backdrop-filter: blur(6px);
+    /* never taller than the space below the header/search stack — scroll inside instead */
+    max-height: calc(100vh - 215px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  #legend::-webkit-scrollbar { width: 5px; }
+  #legend::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  #legend .title { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  #legend ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  #legend li { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 6px; }
+  #legend .swatch { display: inline-block; width: 8px; height: 12px; border-radius: 2px; border: 1px solid; }
+  #legend .note { margin-top: 12px; max-width: 190px; font-size: 10px; line-height: 1.5; color: var(--muted); }
+
+  #hoverCard {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 10;
+    pointer-events: none; display: none; text-align: center;
+    background: rgba(15,23,42,0.9); border: 1px solid rgba(51,65,85,0.7);
+    border-radius: 6px; padding: 10px 16px; backdrop-filter: blur(6px);
+  }
+  #hoverCard .t { font-family: "Playfair Display", serif; font-size: 18px; }
+  #hoverCard .t span { font-family: "DM Mono", monospace; font-size: 12px; color: var(--muted); margin-left: 8px; }
+  #hoverCard .s { margin-top: 3px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(3px); padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  #modal {
+    display: flex; width: 100%; max-width: 880px; max-height: 85vh;
+    background: var(--panel); border: 1px solid rgba(51,65,85,0.7);
+    border-radius: 8px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  #modalPoster {
+    /* Width-driven 2:3 box: the box is ALWAYS exactly poster-shaped, and
+       contain guarantees the full image is visible — zero crop, ever. */
+    width: clamp(220px, 40%, 380px);
+    aspect-ratio: 2 / 3;
+    height: auto;
+    align-self: flex-start;       /* don't stretch to modal height */
+    flex-shrink: 0;
+    object-fit: contain; background: #0b0f17; display: none;
+  }
+  @media (min-width: 640px) { #modalPoster.has { display: block; } }
+  #modalBody { flex: 1; overflow-y: auto; padding: 24px; }
+  #modalTier { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; }
+  #modalTitle { font-family: "Playfair Display", serif; font-size: 26px; margin: 4px 0 0; font-weight: 500; }
+  #modalTitle span { font-family: "DM Mono", monospace; font-size: 14px; color: var(--muted); }
+  .xBtn {
+    float: right; border: 0; background: transparent; color: var(--muted);
+    font: 11px "DM Mono", monospace; cursor: pointer; padding: 4px 8px; border-radius: 4px;
+  }
+  .xBtn:hover { background: #1e293b; color: var(--text); }
+  #modalOverview { margin-top: 12px; font-size: 13px; line-height: 1.65; color: #cbd5e1; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin: 20px 0 0; font-size: 13px; }
+  dt { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  dd { margin: 3px 0 0; }
+  #costBox {
+    margin-top: 20px; border: 1px solid rgba(245,158,11,0.3);
+    background: rgba(245,158,11,0.05); border-radius: 6px; padding: 16px;
+  }
+  #costBox .label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+  #costBox .value { font-family: "Playfair Display", serif; font-size: 30px; color: #fcd34d; margin-top: 4px; }
+  #costBox .formula { margin-top: 8px; font-size: 10px; line-height: 1.6; color: var(--muted); }
+  #costBox .disclaimer { margin-top: 4px; font-size: 9px; color: #475569; }
+  #modalRemove {
+    display: none; margin-top: 16px; border: 1px solid rgba(248,113,113,0.35); background: transparent;
+    color: #f87171; font: 11px "DM Mono", monospace; padding: 7px 12px;
+    border-radius: 5px; cursor: pointer;
+  }
+  #modalRemove:hover { background: rgba(248,113,113,0.1); }
+  body.editor-authed #modalRemove { display: inline-block; }
+  /* editors: suppress any Auto-ad frames AdSense injects */
+  body.editor-hide-ads ins.adsbygoogle,
+  body.editor-hide-ads .google-auto-placed { display: none !important; }
+
+  /* ---- about box ---- */
+  #aboutBox {
+    width: min(560px, 92vw); max-height: 80vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid rgba(51,65,85,0.7);
+    border-radius: 8px; padding: 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  #aboutBox h2 { font-family: "Playfair Display", serif; font-weight: 700; margin: 0 0 4px; font-size: 24px; }
+  #aboutBox .sub { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+  #aboutBox p { font-size: 13px; line-height: 1.7; color: #cbd5e1; }
+  #aboutBox .aboutList { margin: 6px 0 0; padding-left: 18px; }
+  #aboutBox .aboutList li { font-size: 13px; line-height: 1.7; color: #cbd5e1; margin-bottom: 3px; }
+  #aboutBox p strong { color: var(--amber); font-weight: 500; }
+  #aboutBox p + p { margin-top: 12px; }
+  #aboutBox .aboutCredit {
+    margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line);
+    font-family: "Playfair Display", serif; font-style: italic;
+    color: var(--amber); font-size: 14px;
+  }
+
+  /* ---- editor panel ---- */
+  #editorToggle {
+    position: fixed; top: 24px; right: 24px; z-index: 12;
+    border: 1px solid var(--line); background: rgba(15,23,42,0.85); color: var(--text);
+    font: 500 11px "DM Mono", monospace; letter-spacing: 0.15em;
+    padding: 9px 14px; border-radius: 6px; cursor: pointer; backdrop-filter: blur(6px);
+  }
+  #editorToggle:hover, #editorToggle.on { border-color: var(--amber); color: var(--amber); }
+  #editor {
+    position: fixed; top: 64px; right: 24px; z-index: 11; width: 300px;
+    display: none; max-height: calc(100vh - 110px); overflow-y: auto;
+    background: rgba(11,17,28,0.94); border: 1px solid var(--line);
+    border-radius: 8px; padding: 16px; backdrop-filter: blur(8px);
+  }
+  #editor.open { display: block; }
+  #editor h3 { margin: 0 0 4px; font: 500 10px "DM Mono", monospace; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  #editor .sec { margin-top: 16px; }
+  #editor .sec:first-child { margin-top: 0; }
+  #editor input, #editor select {
+    width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 5px;
+    border: 1px solid var(--line); background: #060a10; color: var(--text);
+    font: 12px "DM Mono", monospace;
+  }
+  #editor input:focus, #editor select:focus { outline: none; border-color: var(--amber); }
+  #editor .row { display: flex; gap: 6px; }
+  #editor .row input:first-child { flex: 1; }
+  #editor .row input.yr { width: 64px; }
+  #editor button {
+    margin-top: 8px; width: 100%; padding: 8px; border-radius: 5px; border: 1px solid var(--line);
+    background: #0f172a; color: var(--text); font: 500 11px "DM Mono", monospace; cursor: pointer;
+  }
+  #editor button:hover { border-color: var(--amber); color: var(--amber); }
+  #editor button.primary { background: var(--amber); border-color: var(--amber); color: #1a1206; }
+  #editor button.primary:hover { filter: brightness(1.1); color: #1a1206; }
+  #editor button.danger { color: #f87171; }
+  #editor button.danger:hover { border-color: #f87171; }
+  #editor button.on { border-color: var(--amber); color: var(--amber); }
+  #editorTools { display: none; }
+  #editorLogin { display: block; }
+  body.editor-authed #editorTools { display: block; }
+  body.editor-authed #editorLogin { display: none; }
+  #searchResults { margin-top: 8px; }
+  .sr { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; }
+  .sr:hover { background: #0f172a; }
+  .sr.sel { border-color: var(--amber); background: rgba(245,158,11,0.07); }
+  .sr img { width: 28px; height: 42px; object-fit: cover; border-radius: 3px; background: #111827; }
+  .sr .ti { font-size: 11.5px; line-height: 1.35; }
+  .sr .yr { font-size: 10px; color: var(--muted); }
+  #editorMsg { margin-top: 8px; font-size: 10px; line-height: 1.5; color: var(--muted); min-height: 14px; }
+  #editorMsg.err { color: #f87171; }
+  #editor .hint { margin-top: 6px; font-size: 9.5px; line-height: 1.5; color: #475569; }
+
+  #gate {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    align-items: center; justify-content: center; background: var(--bg);
+  }
+  #gate.open { display: flex; }
+  #gate .box { width: min(440px, 90vw); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 28px; }
+  #gate h2 { font-family: "Playfair Display", serif; font-weight: 500; margin: 0; font-size: 22px; }
+  #gate p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  #gate input {
+    width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 6px;
+    border: 1px solid var(--line); background: #060a10; color: var(--text); font: 13px "DM Mono", monospace;
+  }
+  #gate input:focus { outline: 1px solid var(--amber); border-color: var(--amber); }
+  #gate button {
+    margin-top: 14px; width: 100%; padding: 10px; border-radius: 6px; border: 0;
+    background: var(--amber); color: #1a1206; font: 500 13px "DM Mono", monospace; cursor: pointer;
+  }
+  #gate button:hover { filter: brightness(1.1); }
+  #gate .err { color: #f87171; font-size: 11px; margin-top: 10px; display: none; }
+  #status { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 18px; color: var(--muted); font-size: 13px; }
+  #statusText { font: 400 12px "DM Mono", monospace; color: #94a3b8; letter-spacing: 0.04em; text-align: center; }
+  #statusPct { font: 600 22px "DM Mono", monospace; color: var(--amber); letter-spacing: 0.06em; }
+  #statusSub { font: 400 10px "DM Mono", monospace; color: #475569; }
+  /* The loader is a strip of film being wound onto a reel. */
+  .filmload { display: flex; align-items: center; gap: 0; }
+  .filmstrip {
+    position: relative; width: 240px; height: 40px; overflow: hidden;
+    background: #12161f; border-radius: 3px 0 0 3px;
+    border: 1px solid #1e293b; border-right: none;
+    margin-bottom: 4px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  }
+  /* one scrolling layer: sprocket holes (top & bottom) + frames + soundtrack all move together */
+  .filmstrip .frames {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
+    background-repeat: repeat-x, repeat-x, repeat, no-repeat;
+    background-position: left 3px, left bottom 3px, 0 0, 0 0;
+    background-size: 12px 6px, 12px 6px, 44px 100%, 100% 100%;
+    background-image:
+      /* top sprocket holes */
+      repeating-linear-gradient(to right, #0b0f17 0 4px, transparent 4px 12px),
+      /* bottom sprocket holes */
+      repeating-linear-gradient(to right, #0b0f17 0 4px, transparent 4px 12px),
+      /* image frames (vertical frame lines) */
+      repeating-linear-gradient(to right, rgba(245,158,11,0.16) 0 30px, rgba(245,158,11,0.30) 30px 32px, rgba(245,158,11,0.16) 32px 44px),
+      /* optical soundtrack stripe along the bottom */
+      linear-gradient(to bottom, transparent 0 11px, rgba(245,158,11,0.14) 11px 74%, rgba(245,158,11,0.5) 74% 82%, transparent 82% 100%);
+    animation: filmpull 1.1s linear infinite;
+  }
+  .filmstrip .fill {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 0;
+    background: linear-gradient(to right, rgba(245,158,11,0.05), rgba(245,158,11,0.22));
+    transition: width 0.25s ease; z-index: 1;
+  }
+  @keyframes filmpull { to { transform: translateX(-44px); } }
+    .reel { width: 46px; height: 46px; animation: reelspin 1.1s linear infinite; flex-shrink: 0; margin-left: -4px; }
+  .reel .hole { fill: #0b0f17; }
+  .reel .body { fill: none; stroke: var(--amber); stroke-width: 6; }
+  .reel .spoke { fill: var(--amber); opacity: 0.85; }
+  @keyframes reelspin { to { transform: rotate(360deg); } }
+
+  /* ---- legend toggle chip (small screens) ---- */
+  #legendToggle {
+    display: none; position: fixed; bottom: 14px; left: 14px; z-index: 11;
+    border: 1px solid var(--line); background: rgba(15,23,42,0.85); color: var(--muted);
+    font: 500 10px "DM Mono", monospace; letter-spacing: 0.12em;
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; backdrop-filter: blur(6px);
+  }
+  #legendToggle.on { border-color: var(--amber); color: var(--amber); }
+  #legend { pointer-events: auto; }
+  #legend .edgeToggle { cursor: pointer; user-select: none; }
+  #legend .edgeToggle:hover { color: #e2e8f0; }
+  #legend .edgeToggle.off { opacity: 0.35; text-decoration: line-through; }
+  #legend ul, #legend .tierToggle, #legend .edgeToggle, #legend #edgeReset { pointer-events: auto; }
+  #legend .tierToggle { cursor: pointer; user-select: none; }
+  #legend .tierToggle:hover { color: #e2e8f0; }
+  #legend .tierToggle.off { opacity: 0.35; text-decoration: line-through; }
+  #legendMin {
+    position: absolute; top: 8px; right: 8px; pointer-events: auto;
+    border: 0; background: none;
+    color: #475569; font: 700 13px "DM Mono", monospace; cursor: pointer; padding: 2px 6px;
+  }
+  #legendMin:hover { color: #e2e8f0; }
+  body.legend-collapsed #legend { display: none !important; }
+  body.legend-collapsed #legendToggle { display: block; }
+  @media (max-width: 768px) { #legendMin { display: none; } }
+  #edPersonResults { max-height: 180px; overflow-y: auto; margin-top: 8px; }
+  #edPersonResults .prow { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 11px; color: #cbd5e1; }
+  #edPersonResults .pbtn {
+    display: block; width: 100%; text-align: left; margin-top: 4px; padding: 6px 8px;
+    background: #0b111c; border: 1px solid var(--line); border-radius: 5px;
+    color: #e2e8f0; font: 11px "DM Mono", monospace; cursor: pointer;
+  }
+  #edPersonResults .pbtn:hover { border-color: var(--amber); }
+  #legend .edgeCount { display: inline; margin-left: 6px; color: #64748b; font-size: 10px; }
+  #legend .tierCount { display: none; margin-left: 6px; color: #64748b; font-size: 10px; }
+  body.editor-authed #legend .tierCount { display: inline; }
+  #ver {
+    position: fixed; bottom: 10px; right: 12px; z-index: 9; pointer-events: none;
+    font: 400 10px "DM Mono", monospace; color: #334155; letter-spacing: 0.08em;
+  }
+  #seedVer {
+    position: fixed; bottom: 24px; right: 12px; z-index: 9; pointer-events: none;
+    font: 400 10px "DM Mono", monospace; color: #334155; letter-spacing: 0.08em;
+    display: none;
+  }
+  body.editor-authed #seedVer { display: block; }
+
+  /* ---- tablet ---- */
+  @media (max-width: 900px) {
+    #editor { width: 280px; }
+  }
+
+  /* ---- mobile ---- */
+  @media (max-width: 768px) {
+    header { top: 14px; left: 14px; right: 88px; }
+    header h1 { font-size: 20px; }
+    header p { font-size: 9.5px; }
+    #viewerSearch { width: 150px; max-width: 150px; }
+    #editorToggle { top: 14px; right: 14px; padding: 8px 12px; }
+    #editor {
+      top: auto; bottom: 58px; left: 12px; right: 12px; width: auto;
+      max-height: 62vh; border-radius: 10px;
+    }
+    #legendToggle { display: block; }
+    #legend { display: none; bottom: 58px; left: 12px; right: 12px; pointer-events: auto; }
+    #legend.open { display: block; }
+    #modal { max-height: 92vh; }
+    #modalBody { padding: 18px; }
+    #modalTitle { font-size: 22px; }
+    dl { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    #costBox .value { font-size: 24px; }
+    #aboutBox { padding: 20px; }
+    /* 16px inputs prevent iOS focus-zoom */
+    #vsInput, #editor input, #editor select, #gate input { font-size: 16px; }
+    #errToast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  }
+  @media (max-width: 480px) {
+    header h1 { font-size: 18px; }
+    header p { display: none; }
+    #legend .note { display: none; }
+  }
+  /* touch devices have no hover — the tap already opens the full ledger */
+  @media (pointer: coarse) {
+    #hoverCard { display: none !important; }
+  }
+  #errToast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 40; display: none;
+    max-width: 380px; background: rgba(60,12,12,0.95); border: 1px solid #f87171;
+    border-radius: 6px; padding: 12px 14px; font-size: 11px; line-height: 1.5;
+    color: #fecaca; backdrop-filter: blur(6px); white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<div id="graph"></div>
+<div id="visitorGate">
+  <div id="visitorPanel">
+    <h2 class="display">MoneyBall Films</h2>
+    <p class="vgsub">A private preview. Please introduce yourself to enter.</p>
+    <input id="vgFirst" type="text" placeholder="First name" autocomplete="given-name" />
+    <input id="vgLast" type="text" placeholder="Last name" autocomplete="family-name" />
+    <input id="vgEmail" type="email" placeholder="Email" autocomplete="email" />
+    <div id="vgErr"></div>
+    <button id="vgSubmit">Enter the network →</button>
+    <p class="vgnote">Your details are logged for access purposes only.</p>
+  </div>
+</div>
+<div id="kbdOverlay">
+  <div id="kbdPanel">
+    <h3>⌨ Keyboard navigation</h3>
+    <div class="krow"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span class="kdesc">or arrow keys — fly around the map</span></div>
+    <div class="krow"><kbd>F</kbd> <span class="kdesc">frame the whole galaxy (if you get lost)</span></div>
+    <div class="krow"><kbd>Z</kbd> <span class="kdesc">zoom in (toward hovered entity, if any)</span></div>
+    <div class="krow"><kbd>X</kbd> <span class="kdesc">zoom out</span></div>
+    <div class="krow"><kbd>C</kbd> <span class="kdesc">number the hovered entity's links</span></div>
+    <div class="krow"><kbd>1</kbd>–<kbd>9</kbd> <span class="kdesc">after C — jump to that linked entity</span></div>
+    <div class="krow"><kbd>+</kbd><kbd>−</kbd> <span class="kdesc">after C — page through more links</span></div>
+    <button class="kclose" id="kbdClose">Got it</button>
+  </div>
+</div>
+
+<header>
+  <div class="titleRow">
+    <h1 class="display">MoneyBall Films</h1>
+    <button id="aboutBtn" title="What is this?">?</button>
+    <button id="kbdBtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+      <svg viewBox="0 0 24 16" width="18" height="12" aria-hidden="true">
+        <rect x="1" y="1" width="22" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="3.5" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="7" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="10.5" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="14" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="17.5" y="3.5" width="2.5" height="2" fill="currentColor"/>
+        <rect x="3.5" y="7" width="2" height="2" fill="currentColor"/>
+        <rect x="7" y="7" width="2" height="2" fill="currentColor"/>
+        <rect x="10.5" y="7" width="2" height="2" fill="currentColor"/>
+        <rect x="14" y="7" width="6" height="2" fill="currentColor"/>
+        <rect x="7" y="10.5" width="10" height="2" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+  <p>How catalogue titles ride blockbuster gravity · anchors: Rotten Tomatoes' “Most Anticipated Movies of 2026” list · hover to scan, click for the ledger</p>
+  <div id="viewerSearch">
+    <div class="searchRow">
+      <input id="vsInput" type="text" placeholder="Find a film in the network…" autocomplete="off" spellcheck="false" />
+      <button id="vsModeBtn" title="" aria-label="Switch search mode">
+        <svg viewBox="0 0 40 24" width="26" height="16">
+          <circle cx="7" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="33" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M11 12 C 18 3, 22 21, 29 12" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
+    <div id="vsResults"></div>
+    <div id="vsPathBox">
+      <input id="vsPathB" type="text" placeholder="…connected to (second entity)" autocomplete="off" spellcheck="false" />
+      <div class="pathBtnRow">
+        <button id="vsPathGo">Trace shortest path</button>
+        <button id="vsPathClear" title="Clear the traced path">✕</button>
+      </div>
+      <div id="vsPathMsg"></div>
+    </div>
+    <div id="vsModeTip">Path mode: type two entities — a film, person, franchise, or place — and see the shortest chain of shared people that links them.</div>
+  </div>
+</header>
+
+<button id="editorToggle">EDITOR</button>
+<div id="editor">
+  <!-- login (client-side gate: keeps visitors out of the tools; the source is
+       readable, so treat it as curation hygiene, not security) -->
+  <div id="editorLogin">
+    <h3>Editor login</h3>
+    <input id="edUser" type="text" placeholder="username" autocomplete="off" />
+    <input id="edPass" type="password" placeholder="password" autocomplete="off" />
+    <button id="edLogin" class="primary">Sign in</button>
+  </div>
+
+  <div id="editorTools">
+    <div class="sec">
+      <h3>Add a film</h3>
+      <div class="row">
+        <input id="edQuery" type="text" placeholder="Search TMDB by title…" autocomplete="off" spellcheck="false" />
+        <input id="edYear" class="yr" type="text" placeholder="year" autocomplete="off" />
+      </div>
+      <button id="edSearch">Search</button>
+      <div id="searchResults"></div>
+      <select id="edTier">
+        <option value="anchor">Anchor blockbuster</option>
+        <option value="tier_1_classic">Tier 1 · Classic</option>
+        <option value="tier_2_catalogue" selected>Tier 2 · Catalogue title</option>
+        <option value="tier_3_mockbuster">Tier 3 · Mockbuster</option>
+      </select>
+      <button id="edAdd" class="primary">Add to graph</button>
+    </div>
+
+    <div class="sec">
+      <h3>Weave the network</h3>
+      <select id="edLinkReason" title="Why are these two films shelved together?">
+        <option value="director">Same director</option>
+        <option value="screenwriter">Same screenwriter</option>
+        <option value="producer">Same producer</option>
+        <option value="cinematographer">Same cinematographer</option>
+        <option value="composer">Same composer</option>
+        <option value="cast">Shared leading cast</option>
+        <option value="location">Same setting / location</option>
+        <option value="topic" selected>Same topic</option>
+        <option value="franchise">Same franchise / title kinship</option>
+        <option value="topical">Topical / news-driven relevance</option>
+        <option value="algo">Catalogue adjacency (generic)</option>
+      </select>
+      <input id="edPersonName" type="text" placeholder="…or link by person: name (e.g. Aaron Sorkin)" />
+      <button id="edPersonSearch">Find their films in this graph</button>
+      <div id="edPersonResults"></div>
+      <button id="edLinkMode">Link mode: off</button>
+      <button id="edUnlinkMode">Unlink mode: off</button>
+      <div class="hint">Link by person: pick a reason above, type a name, and every film of theirs already in the graph gets linked — no hunting nodes. Link mode: click two nodes to connect them — or click two already-connected nodes (or the edge itself) to change the link's reason to the one selected above. Unlink mode: click an edge to remove it. Open any node → "Remove from graph" to delete the film. Edits persist in this browser.</div>
+    </div>
+
+    <div class="sec">
+      <h3>Sync across devices</h3>
+      <div id="syncStatus" class="hint" style="margin-bottom:6px"></div>
+      <button id="edPush" class="primary">⤴ Push my edits to cloud</button>
+      <button id="edPull">⤵ Pull latest from cloud</button>
+      <div class="hint" style="margin-top:8px">No backend yet? Use a portable code instead:</div>
+      <button id="edCopyCode">⧉ Copy sync code</button>
+      <button id="edPasteCode">⌫ Paste sync code</button>
+    </div>
+
+    <div class="sec">
+      <h3>Data</h3>
+      <button id="edStripFilmLinks">⛓ Strip film↔film links (keep person spokes)</button>
+      <button id="edExport">Export seed JSON</button>
+      <button id="edImport">Import seed JSON</button>
+      <input id="edImportFile" type="file" accept=".json,application/json" style="display:none" />
+      <button id="edRevertSeed" class="danger" style="display:none">Revert to built-in dataset</button>
+      <button id="edReset" class="danger">Reset my edits</button>
+      <button id="edLogout">Sign out</button>
+    </div>
+  </div>
+
+  <div id="editorMsg"></div>
+</div>
+
+<div id="hoverCard">
+  <div class="t"><span id="hcTitle"></span><span id="hcYear"></span></div>
+  <div class="s" id="hcSub"></div>
+</div>
+
+<button id="legendToggle">KEY</button>
+<div id="legend">
+  <button id="legendMin" title="Minimize legend">–</button>
+  <div class="title">Node tiers <span style="text-transform:none;letter-spacing:0;color:#475569;font-weight:400">· click to filter</span></div>
+  <ul id="legendList"></ul>
+  <div class="title" style="margin-top:14px">Connections <span id="edgeHint" style="text-transform:none;letter-spacing:0;color:#475569;font-weight:400">· click to filter</span></div>
+  <ul id="legendEdges"></ul>
+  <div id="edgeReset" style="display:none;margin-top:4px;font-size:10px;color:#60a5fa;cursor:pointer">↺ show all links</div>
+  <div class="note">Node size = anchor status + degree centrality. Amber particles trace recommendation flow from anchors. ★ = star power (TMDB person popularity, our live STARmeter proxy).</div>
+</div>
+
+<div class="overlay" id="modalOverlay">
+  <div id="modal">
+    <img id="modalPoster" alt="" />
+    <div id="modalBody">
+      <button class="xBtn" id="modalClose">ESC</button>
+      <div id="modalTier"></div>
+      <h2 id="modalTitle"></h2>
+      <p id="modalOverview"></p>
+      <dl>
+        <div><dt>Production budget</dt><dd id="mBudget"></dd></div>
+        <div><dt>Adjusted to 2026 (3%/yr)</dt><dd id="mInflated"></dd></div>
+        <div><dt>TMDB score / popularity</dt><dd id="mScores"></dd></div>
+        <div><dt>Graph position</dt><dd id="mGraph"></dd></div>
+        <div><dt>Top billing</dt><dd id="mCast"></dd></div>
+        <div><dt>Star power ★</dt><dd id="mStar"></dd></div>
+      </dl>
+      <a id="mImdb" target="_blank" rel="noopener" style="display:none;margin-top:14px;padding:9px 14px;border:1px solid #f5c518;border-radius:6px;color:#f5c518;font:600 12px 'DM Mono',monospace;text-decoration:none;width:fit-content">Open IMDb profile ↗</a>
+      <div id="costBox">
+        <div class="label">Est. VOD acquisition cost</div>
+        <div class="value" id="mCost"></div>
+        <div class="formula" id="mFormula"></div>
+        <div class="disclaimer">Heuristic estimate — real licensing terms are private. Star power uses TMDB person popularity as a live proxy for IMDb STARmeter (which has no public API).</div>
+      </div>
+      <button id="modalRemove">Remove from graph</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ABOUT BOX — Oded: write your explanation inside #aboutContent ═══ -->
+<div class="overlay" id="aboutOverlay">
+  <div id="aboutBox">
+    <button class="xBtn" id="aboutClose">ESC</button>
+    <h2 class="display">MoneyBall Films</h2>
+    <div class="sub">Why this network exists</div>
+    <div id="aboutContent">
+      <p><strong>The Moneyball Concept.</strong> In the film <em>Moneyball</em>, a baseball manager loses his star players and lacks the budget to buy top-tier replacements. Guided by a data analyst, he adopts a new strategy: acquiring undervalued players — those who were injured, overlooked, or had unconventional styles — for a fraction of the cost. The core Moneyball philosophy is simple: skip the overpriced luxury options and invest in affordable, highly motivated alternatives that deliver results.</p>
+      <p><strong>The "Moneyball Film" Strategy.</strong> Now, imagine you are a content manager for a streaming platform or local TV provider. You don't have a quarter-billion-dollar budget to secure the blockbuster of the year, but you can still capitalize on its massive hype. Instead of buying the expensive hit, you acquire the rights to affordable, adjacent films to ride its buzz. A "Moneyball Film" could be:</p>
+      <ul class="aboutList">
+        <li>An older, lesser-known film by the same director</li>
+        <li>A previous adaptation or original version of the same story</li>
+        <li>A movie that shares the exact same setting, historical era, or theme</li>
+      </ul>
+      <p><strong>The Network.</strong> The map visualizes this network of Moneyball films. Whether you are a viewer looking to capture the vibe of a massive cultural hit, or a content manager trying to strategically stretch your budget while riding the biggest cinematic waves, this web shows you exactly where to look.</p>
+      <p class="aboutCredit">Oded Y. Strauss, director of MoneyBall Film project</p>
+    </div>
+  </div>
+</div>
+
+<div id="gate">
+  <div class="box">
+    <h2>MoneyBall Films · TMDB credentials</h2>
+    <p>Paste a TMDB v3 API key or v4 Read Access Token (the long <code>eyJ…</code> one). Free at themoviedb.org → Settings → API. Stored only in this browser's localStorage.</p>
+    <input id="keyInput" type="text" placeholder="v3 key or eyJ… token" autocomplete="off" spellcheck="false" />
+    <button id="keyGo">Build the graph</button>
+    <div class="err" id="keyErr"></div>
+  </div>
+</div>
+
+<div id="status">
+  <div class="filmload">
+    <div class="filmstrip"><div class="frames"></div><div class="fill" id="filmFill"></div></div>
+    <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="body" cx="50" cy="50" r="42"/>
+      <circle class="hole" cx="50" cy="50" r="12"/>
+      <circle class="spoke" cx="50" cy="22" r="6.5"/>
+      <circle class="spoke" cx="74" cy="38" r="6.5"/>
+      <circle class="spoke" cx="74" cy="62" r="6.5"/>
+      <circle class="spoke" cx="50" cy="78" r="6.5"/>
+      <circle class="spoke" cx="26" cy="62" r="6.5"/>
+      <circle class="spoke" cx="26" cy="38" r="6.5"/>
+    </svg>
+  </div>
+  <div id="statusPct">0%</div>
+  <div id="statusText">Threading the reel…</div>
+  <div id="statusSub"></div>
+</div>
+<div id="ver">v0.58</div>
+<div id="seedVer"></div>
+<div id="errToast"></div>
+
+<script>
+/* Surface any runtime error as a visible toast instead of a silent black canvas. */
+function showError(msg) {
+  const t = document.getElementById('errToast');
+  t.textContent = '⚠ ' + msg;
+  t.style.display = 'block';
+  clearTimeout(showError._h);
+  showError._h = setTimeout(() => { t.style.display = 'none'; }, 12000);
+}
+window.addEventListener('error', (e) => showError(e.message || 'Unknown script error'));
+window.addEventListener('unhandledrejection', (e) => showError(e.reason?.message || String(e.reason)));
+
+/* =========================================================================
+   0. SITE CONFIG
+   ========================================================================= */
+// ── Oded: paste YOUR TMDB key between the quotes to let every visitor use
+// it (no gate shown). NOTE: the key is readable in the page source — that's
+// acceptable for a free TMDB *read* key on a demo, but use a dedicated key,
+// not one shared with other projects.
+// The TMDB key now lives ONLY in the Netlify env var TMDB_API_KEY (see functions/tmdb.mjs).
+// 'PROXY' routes all TMDB traffic through /.netlify/functions/tmdb so no secret ships to browsers.
+const SHARED_TMDB_KEY = 'PROXY';
+
+// Editor credentials (base64-encoded; client-side gate = curation hygiene,
+// not real security — anyone reading the source can decode it).
+const ED_U = '';
+const ED_P = '';
+
+/* =========================================================================
+   1. CMS — the base seed. The editor layers additions/removals on top
+   (persisted in localStorage) without touching this.
+   Entries: pinned { tmdb_id } or search-resolved { key, query, year }.
+   node_type: anchor | tier_1_classic | tier_2_catalogue | tier_3_mockbuster
+   ========================================================================= */
+const SEED = __SEED__;
+
+const TIER_META = {
+  anchor:            { label: 'Anchor blockbuster',       color: '#f59e0b' },
+  tier_1_classic:    { label: 'Tier 1 · Classic',         color: '#38bdf8' },
+  tier_2_catalogue:  { label: 'Tier 2 · Catalogue title', color: '#a78bfa' },
+  tier_3_mockbuster: { label: 'Tier 3 · Mockbuster',      color: '#f87171' },
+};
+TIER_META.person = { color: '#fbbf24', label: 'Person · connector' };
+TIER_META.franchise_hub = { color: '#f1f5f9', label: 'Franchise · collection' };
+TIER_META.location_hub = { color: '#f59e0b', label: 'Location · setting' };
+TIER_META.topic_hub = { color: '#60a5fa', label: 'Topic · genre / theme' };
+TIER_META.book_hub = { color: '#e879f9', label: 'Book · about film' };
+TIER_META.tier_2_b_movie = TIER_META.tier_2_catalogue; // legacy alias
+
+/* Why two films sit next to each other on the shelf. */
+const REASON_META = {
+  director:        { color: '#4ade80', label: 'Directed by' },
+  screenwriter:    { color: '#a3e635', label: 'Written by' },
+  producer:        { color: '#bbf7d0', label: 'Produced by' },
+  cinematographer: { color: '#22d3ee', label: 'Shot by' },
+  composer:        { color: '#c084fc', label: 'Scored by' },
+  cast:            { color: '#ef4444', label: 'Stars' },
+  location:        { color: '#f59e0b', label: 'Set in' },
+  franchise:       { color: '#f1f5f9', label: 'Part of franchise' },
+  topic:           { color: '#60a5fa', label: 'Genre / topic' },
+  topical:         { color: '#fb923c', label: 'Topical / news-driven relevance' },
+  algo:            { color: '#94a3b8', label: 'Catalogue adjacency' },
+  book:            { color: '#e879f9', label: 'Discussed in book' },
+  // legacy alias: old seeds/edits used the merged reason (hidden from legend)
+  producer_writer: { color: '#bbf7d0', label: 'Produced / written by', _hidden: true },
+};
+function hexToRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+const reasonColor = (l, a) => hexToRgba((REASON_META[l.reason] || REASON_META.algo).color, a);
+const hiddenReasons = new Set();
+const linkReason = (l) => (REASON_META[l.reason] ? l.reason : 'algo');
+const linkShown = (l) => {
+  if (hiddenReasons.has(linkReason(l))) return false;
+  const s = l.source, t = l.target;
+  if (typeof s === 'object' && hiddenTiers.has(s.node_type)) return false;
+  if (typeof t === 'object' && hiddenTiers.has(t.node_type)) return false;
+  return true;
+};
+
+/* =========================================================================
+   2. Economics
+   ========================================================================= */
+const TARGET_YEAR = 2026;
+const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const formatCurrency = (n) => fmt.format(Math.round(n));
+
+function inflateBudget(budget, releaseYear, rate = 0.03) {
+  if (!budget || !releaseYear) return null;
+  return budget * Math.pow(1 + rate, Math.max(0, TARGET_YEAR - releaseYear));
+}
+
+function estimateVodCost(movie, anchorConnections = 0) {
+  const BASE = 10000, ANCHOR_BONUS = 5000;
+  const THEATRICAL_WINDOW_DAYS = 270;
+
+  // ── Anchors play by different rules ──────────────────────────────────
+  if (movie.node_type === 'anchor') {
+    const rel = movie.releaseDate ? new Date(movie.releaseDate) : null;
+    const daysOut = rel ? (Date.now() - rel.getTime()) / 86400000 : -Infinity;
+    if (!rel || daysOut < THEATRICAL_WINDOW_DAYS) {
+      // Unreleased, or still inside its theatrical/PVOD window: the film of
+      // the moment is not for sale to VOD at any price.
+      return {
+        mode: 'theatrical', value: null, formatted: 'Not for sale',
+        note: 'Inside its theatrical window — studios will not license the event film of the year to VOD catalogues at any price. Check back when the window closes.',
+      };
+    }
+    // Post-window anchor: license scales with the budget, not a $10k base.
+    const buzz = Math.min(2.5, 1 + Math.log10(1 + movie.popularity) * 0.5);
+    const star = Math.min(2.0, 1 + Math.log10(1 + (movie.starPower || 0)) * 0.35);
+    const budgetBase = movie.budget ? movie.budget * 0.025 : 750000;
+    const value = Math.max(250000, budgetBase) * buzz * star;
+    return {
+      mode: 'anchor', value, formatted: formatCurrency(value),
+      breakdown: { budgetBase, buzz: +buzz.toFixed(2), star: +star.toFixed(2) },
+    };
+  }
+
+  // ── Catalogue / classic / mockbuster heuristic ────────────────────────
+  const age = movie.releaseYear ? Math.max(0, TARGET_YEAR - movie.releaseYear) : 0;
+  const agePenalty = movie.node_type === 'tier_1_classic' ? 1.0 : Math.max(0.3, 1 - age * 0.04);
+  const quality = Math.max(0.25, movie.voteAverage / 5);
+  const buzz = 1 + Math.log10(1 + movie.popularity) * 0.5;
+  const star = 1 + Math.log10(1 + (movie.starPower || 0)) * 0.35; // STARmeter proxy
+  const bonus = ANCHOR_BONUS * anchorConnections;
+
+  const value = BASE * agePenalty * quality * buzz * star + bonus;
+  return {
+    mode: 'catalogue', value, formatted: formatCurrency(value),
+    breakdown: { base: BASE, agePenalty: +agePenalty.toFixed(2), quality: +quality.toFixed(2), buzz: +buzz.toFixed(2), star: +star.toFixed(2), anchorConnections, bonus },
+  };
+}
+
+function computeNodeSize(nodeType, degree) {
+  const BASE = 7;
+  if (nodeType === 'anchor') return BASE * 4.0;            // anchors dominate
+  if (nodeType === 'person') return Math.min(BASE * 2.0, BASE * 1.1 + degree * 0.35); // connectors: compact circles
+  if (nodeType === 'franchise_hub') return Math.min(BASE * 2.2, BASE * 1.2 + degree * 0.4);
+  if (nodeType === 'location_hub') return Math.min(BASE * 2.6, BASE * 1.3 + degree * 0.3);
+  if (nodeType === 'topic_hub') return Math.min(BASE * 2.8, BASE * 1.4 + degree * 0.3);
+  if (nodeType === 'book_hub') return Math.min(BASE * 2.8, BASE * 1.4 + degree * 0.3);
+  return Math.min(BASE * 1.7, BASE * 0.8 + degree * 1.1);  // satellites smaller
+}
+
+/* =========================================================================
+   3. TMDB service
+   ========================================================================= */
+const IMG = 'https://image.tmdb.org/t/p';
+let API_KEY = '';
+
+function tmdbRequest(path, params = {}) {
+  if (API_KEY === 'PROXY') {
+    // key stays server-side: call our Netlify function, which adds the secret
+    const url = new URL('/.netlify/functions/tmdb', location.origin);
+    url.searchParams.set('path', path);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+    return fetch(url.toString(), { headers: { accept: 'application/json' } });
+  }
+  const isV4 = API_KEY.startsWith('eyJ');
+  const url = new URL(`https://api.themoviedb.org/3${path}`);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+  const opts = { headers: { accept: 'application/json' } };
+  if (isV4) opts.headers.Authorization = `Bearer ${API_KEY}`;
+  else url.searchParams.set('api_key', API_KEY);
+  return fetch(url.toString(), opts);
+}
+
+// ---- persistent TMDB detail cache (IndexedDB) so repeat loads skip the network ----
+const _idbCache = (() => {
+  let dbp = null;
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open('mbf-tmdb-cache', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('details');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    return dbp;
+  }
+  return {
+    async get(key) {
+      const db = await open(); if (!db) return null;
+      return new Promise((res) => {
+        try { const r = db.transaction('details').objectStore('details').get(key);
+          r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }
+        catch (e) { res(null); }
+      });
+    },
+    async set(key, val) {
+      const db = await open(); if (!db) return;
+      try { db.transaction('details', 'readwrite').objectStore('details').put(val, key); } catch (e) {}
+    },
+  };
+})();
+
+async function fetchDetails(id) {
+  const cached = await _idbCache.get('m' + id);
+  if (cached) return cached;
+  const res = await tmdbRequest(`/movie/${id}`, { language: 'en-US' });
+  if (res.status === 401) throw new Error('AUTH');
+  if (!res.ok) { console.warn(`[tmdb] ${id} → HTTP ${res.status}`); return null; }
+  const raw = await res.json();
+  const _detail = {
+    tmdb_id: raw.id,
+    title: raw.title,
+    releaseYear: raw.release_date ? +raw.release_date.slice(0, 4) : null,
+    releaseDate: raw.release_date || null,
+    overview: raw.overview || 'No overview on file.',
+    countries: (raw.production_countries || []).map((c) => c.iso_3166_1).slice(0, 2),
+    budget: raw.budget || 0,
+    popularity: raw.popularity ?? 0,
+    voteAverage: raw.vote_average ?? 0,
+    posterUrl: raw.poster_path ? `${IMG}/w185${raw.poster_path}` : null,
+    posterUrlLarge: raw.poster_path ? `${IMG}/w342${raw.poster_path}` : null,
+  };
+  _idbCache.set('m' + id, _detail);
+  return _detail;
+}
+
+async function fetchStarPower(id) {
+  const _c = await _idbCache.get('c' + id);
+  if (_c) return _c;
+  try {
+    const res = await tmdbRequest(`/movie/${id}/credits`, { language: 'en-US' });
+    if (!res.ok) return { topCast: [], starPower: 0 };
+    const raw = await res.json();
+    const top = (raw.cast || []).slice(0, 3);
+    const starPower = top.length ? top.reduce((s, c) => s + (c.popularity || 0), 0) / top.length : 0;
+    const director = (raw.crew || []).filter((c) => c.job === 'Director').map((c) => c.name).join(', ');
+    const _sp = { topCast: top.map((c) => c.name), starPower, director };
+    _idbCache.set('c' + id, _sp);
+    return _sp;
+  } catch { return { topCast: [], starPower: 0, director: '' }; }
+}
+
+async function fetchPerson(pid) {
+  const _p = await _idbCache.get('p' + pid);
+  if (_p) return _p;
+  const res = await tmdbRequest(`/person/${pid}`, { language: 'en-US' });
+  if (!res.ok) throw new Error(`person ${pid}: HTTP ${res.status}`);
+  const raw = await res.json();
+  const _pd = {
+    pid, name: raw.name,
+    profile: raw.profile_path ? `${IMG}/w342${raw.profile_path}` : null,
+    bio: raw.biography || '',
+    imdb: raw.imdb_id || null,
+    dept: raw.known_for_department || '',
+  };
+  _idbCache.set('p' + pid, _pd);
+  return _pd;
+}
+
+/** Resolve a person by name when no pid is pinned (query-based seed people). */
+async function searchPersonId(q) {
+  const res = await tmdbRequest('/search/person', { query: q, language: 'en-US' });
+  if (!res.ok) return null;
+  return ((await res.json()).results || [])[0]?.id ?? null;
+}
+
+/** Create (or return existing) person node + its film links.
+ *  Accepts { pid|query, name, links: [[filmRef, reason],…] }
+ *  or legacy { pid, name, reason, films: […] }. */
+async function addPersonNode(entry, refMap = null) {
+  let pid = entry.pid;
+  if (!pid && (entry.query || entry.name)) pid = await searchPersonId(entry.query || entry.name);
+  if (!pid) { console.warn('[person] unresolved:', entry.name || entry.query); return null; }
+  const id = 'p' + pid;
+  if (edits.removedPeople?.includes(id)) return null;
+
+  const pairs = (entry.links || (entry.films || []).map((f) => [f, entry.reason || 'cast']))
+    .map(([f, r]) => [refMap ? (refMap.get(f) ?? f) : f, r])
+    .filter(([f]) => state.nodes.some((n) => n.id === f));
+  if (!pairs.length) return null;
+
+  let node = state.nodes.find((n) => n.id === id);
+  if (!node) {
+    // hydrated seed: build the person straight from embedded details — zero network
+    const p = entry._hy
+      ? { name: entry.name || entry.query, profile: entry._hy.photoUrl || null, bio: null, dept: 'Filmography', imdb: null }
+      : await fetchPerson(pid);
+    const yrs = pairs.map(([f]) => state.nodes.find((n) => n.id === f)?._layoutYear).filter(Boolean);
+    const reasonCounts = {};
+    pairs.forEach(([, r]) => (reasonCounts[r] = (reasonCounts[r] || 0) + 1));
+    const mainReason = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1])[0][0];
+    node = {
+      id, pid, isPerson: true, node_type: 'person',
+      title: p.name, posterUrl: p.profile,
+      overview: p.bio ? p.bio.slice(0, 600) + (p.bio.length > 600 ? '…' : '') : `${p.dept} — no biography on file.`,
+      imdb: p.imdb, personReason: mainReason,
+      releaseYear: null, popularity: 0, voteAverage: 0, budget: 0, starPower: 0,
+      _layoutYear: yrs.length ? Math.round(yrs.reduce((a, b) => a + b, 0) / yrs.length) : 2005,
+    };
+    state.nodes.push(node);
+  }
+  const cut = new Set((edits.removedLinks || []).map(([a, b]) => linkKey(a, b)));
+  for (const [f, r] of pairs) {
+    if (hasLink(id, f) || cut.has(linkKey(id, f))) continue;
+    state.links.push({ source: id, target: f, reason: r });
+  }
+  return node;
+}
+
+async function fetchCollection(cid) {
+  const res = await tmdbRequest(`/collection/${cid}`, { language: 'en-US' });
+  if (!res.ok) throw new Error(`collection ${cid}: HTTP ${res.status}`);
+  const raw = await res.json();
+  return {
+    cid, name: raw.name,
+    poster: raw.poster_path ? `${IMG}/w342${raw.poster_path}` : null,
+    overview: raw.overview || '',
+  };
+}
+async function searchCollectionId(q) {
+  const res = await tmdbRequest('/search/collection', { query: q, language: 'en-US' });
+  if (!res.ok) return null;
+  return ((await res.json()).results || [])[0]?.id ?? null;
+}
+/** Franchise hub node: { cid|query, name, links: [[filmRef,'franchise'],…] } */
+/** Location hub: { locId, name, links:[[filmRef,'location'],…] } — hand-curated, no API. */
+async function addLocationNode(entry, refMap = null) {
+  const id = 'loc_' + (entry.locId || entry.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+  if (edits.removedLocations?.includes(id)) return null;
+  const pairs = (entry.links || (entry.films || []).map((f) => [f, 'location']))
+    .map(([f]) => [refMap ? (refMap.get(f) ?? f) : f, 'location'])
+    .filter(([f]) => state.nodes.some((n) => n.id === f));
+  if (!pairs.length) return null;
+  let node = state.nodes.find((n) => n.id === id);
+  if (!node) {
+    const yrs = pairs.map(([f]) => state.nodes.find((n) => n.id === f)?._layoutYear).filter(Boolean);
+    node = {
+      id, locId: id, isLocation: true, node_type: 'location_hub',
+      title: entry.name, posterUrl: null,
+      overview: entry.blurb || `Films set in ${entry.name}.`,
+      releaseYear: null, popularity: 0, voteAverage: 0, budget: 0, starPower: 0,
+      _layoutYear: yrs.length ? Math.round(yrs.reduce((a, b) => a + b, 0) / yrs.length) : 2005,
+    };
+    state.nodes.push(node);
+  }
+  const cut = new Set((edits.removedLinks || []).map(([a, b]) => linkKey(a, b)));
+  for (const [f] of pairs) {
+    if (hasLink(id, f) || cut.has(linkKey(id, f))) continue;
+    state.links.push({ source: id, target: f, reason: 'location' });
+  }
+  return node;
+}
+
+async function addBookNode(entry, refMap = null) {
+  const id = 'book_' + (entry.bookId || entry.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+  if (edits.removedBooks?.includes(id)) return null;
+  const pairs = (entry.links || (entry.films || []).map((f) => [f, 'book']))
+    .map(([f]) => [refMap ? (refMap.get(f) ?? f) : f, 'book'])
+    .filter(([f]) => state.nodes.some((n) => n.id === f));
+  if (!pairs.length) return null;
+  let node = state.nodes.find((n) => n.id === id);
+  if (!node) {
+    const yrs = pairs.map(([f]) => state.nodes.find((n) => n.id === f)?._layoutYear).filter(Boolean);
+    node = {
+      id, bookId: id, isBook: true, node_type: 'book_hub',
+      title: entry.name, posterUrl: null,
+      overview: entry.blurb || `Films discussed in ${entry.name}.`,
+      author: entry.author || null,
+      releaseYear: entry.year || null, popularity: 0, voteAverage: 0, budget: 0, starPower: 0,
+      _layoutYear: yrs.length ? Math.round(yrs.reduce((a, b) => a + b, 0) / yrs.length) : 1990,
+    };
+    state.nodes.push(node);
+  }
+  const cut = new Set((edits.removedLinks || []).map(([a, b]) => linkKey(a, b)));
+  for (const [f] of pairs) {
+    if (hasLink(id, f) || cut.has(linkKey(id, f))) continue;
+    state.links.push({ source: id, target: f, reason: 'book' });
+  }
+  return node;
+}
+
+async function addTopicNode(entry, refMap = null) {
+  const id = 'topic_' + (entry.topicId || entry.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+  if (edits.removedTopics?.includes(id)) return null;
+  const pairs = (entry.links || (entry.films || []).map((f) => [f, 'topic']))
+    .map(([f]) => [refMap ? (refMap.get(f) ?? f) : f, 'topic'])
+    .filter(([f]) => state.nodes.some((n) => n.id === f));
+  if (!pairs.length) return null;
+  let node = state.nodes.find((n) => n.id === id);
+  if (!node) {
+    const yrs = pairs.map(([f]) => state.nodes.find((n) => n.id === f)?._layoutYear).filter(Boolean);
+    node = {
+      id, topicId: id, isTopic: true, node_type: 'topic_hub',
+      title: entry.name, posterUrl: null,
+      overview: entry.blurb || `Films in the ${entry.name} genre.`,
+      releaseYear: null, popularity: 0, voteAverage: 0, budget: 0, starPower: 0,
+      _layoutYear: yrs.length ? Math.round(yrs.reduce((a, b) => a + b, 0) / yrs.length) : 1980,
+    };
+    state.nodes.push(node);
+  }
+  const cut = new Set((edits.removedLinks || []).map(([a, b]) => linkKey(a, b)));
+  for (const [f] of pairs) {
+    if (hasLink(id, f) || cut.has(linkKey(id, f))) continue;
+    state.links.push({ source: id, target: f, reason: 'topic' });
+  }
+  return node;
+}
+
+async function addFranchiseNode(entry, refMap = null) {
+  let cid = entry.cid;
+  if (!cid && (entry.query || entry.name)) cid = await searchCollectionId(entry.query || entry.name);
+  if (!cid) { console.warn('[franchise] unresolved:', entry.name || entry.query); return null; }
+  const id = 'c' + cid;
+  if (edits.removedFranchises?.includes(id)) return null;
+  const pairs = (entry.links || (entry.films || []).map((f) => [f, 'franchise']))
+    .map(([f, r]) => [refMap ? (refMap.get(f) ?? f) : f, 'franchise'])
+    .filter(([f]) => state.nodes.some((n) => n.id === f));
+  if (!pairs.length) return null;
+  let node = state.nodes.find((n) => n.id === id);
+  if (!node) {
+    // Skip the collection API call when the seed already names the franchise (hubs need no poster).
+    const nm = entry.name || entry.query;
+    const c = nm ? { name: nm, poster: null, overview: 'Franchise collection.' } : await fetchCollection(cid);
+    const yrs = pairs.map(([f]) => state.nodes.find((n) => n.id === f)?._layoutYear).filter(Boolean);
+    node = {
+      id, cid, isFranchise: true, node_type: 'franchise_hub',
+      title: c.name.replace(/ Collection$/i, ''), posterUrl: c.poster,
+      overview: c.overview || 'Franchise collection.',
+      releaseYear: null, popularity: 0, voteAverage: 0, budget: 0, starPower: 0,
+      _layoutYear: yrs.length ? Math.round(yrs.reduce((a, b) => a + b, 0) / yrs.length) : 2010,
+    };
+    state.nodes.push(node);
+  }
+  const cut = new Set((edits.removedLinks || []).map(([a, b]) => linkKey(a, b)));
+  for (const [f] of pairs) {
+    if (hasLink(id, f) || cut.has(linkKey(id, f))) continue;
+    state.links.push({ source: id, target: f, reason: 'franchise' });
+  }
+  return node;
+}
+
+async function searchTvId(q, year) {
+  const params = { query: q, language: 'en-US', include_adult: 'false' };
+  if (year) params.first_air_date_year = year;
+  let res = await tmdbRequest('/search/tv', params);
+  if (res.status === 401) throw new Error('AUTH');
+  if (!res.ok) return null;
+  let d = await res.json();
+  if (!d.results?.length && year) {
+    res = await tmdbRequest('/search/tv', { query: q, language: 'en-US', include_adult: 'false' });
+    if (res.ok) d = await res.json();
+  }
+  return d.results?.[0]?.id ?? null;
+}
+
+async function fetchTvFull(id) {
+  const res = await tmdbRequest(`/tv/${id}`, { language: 'en-US' });
+  if (res.status === 401) throw new Error('AUTH');
+  if (!res.ok) throw new Error(`tv ${id}: HTTP ${res.status}`);
+  const raw = await res.json();
+  let topCast = [], starPower = 0, director = '';
+  try {
+    const cr = await tmdbRequest(`/tv/${id}/credits`, { language: 'en-US' });
+    if (cr.ok) {
+      const c = await cr.json();
+      const top = (c.cast || []).slice(0, 3);
+      topCast = top.map((x) => x.name);
+      starPower = top.length ? top.reduce((s, x) => s + (x.popularity || 0), 0) / top.length : 0;
+    }
+  } catch {}
+  return {
+    tmdb_id: 'tv' + raw.id, media: 'tv',
+    title: raw.name,
+    releaseYear: raw.first_air_date ? +raw.first_air_date.slice(0, 4) : null,
+    releaseDate: raw.first_air_date || null,
+    overview: raw.overview || 'No overview on file.',
+    countries: (raw.origin_country || []).slice(0, 2),
+    posterUrl: raw.poster_path ? `${IMG}/w342${raw.poster_path}` : null,
+    popularity: raw.popularity || 0,
+    voteAverage: raw.vote_average || 0,
+    budget: 0, revenue: 0,
+    genres: (raw.genres || []).map((g) => g.name),
+    topCast, starPower, director: (raw.created_by || []).map((c) => c.name).join(', '),
+  };
+}
+
+async function fetchMovieFull(id) {
+  const [details, stars] = await Promise.all([fetchDetails(id), fetchStarPower(id)]);
+  return details ? { ...details, ...stars } : null;
+}
+
+async function searchMovieId(query, year) {
+  const params = { query, language: 'en-US', include_adult: 'false' };
+  if (year) params.primary_release_year = year;
+  let res = await tmdbRequest('/search/movie', params);
+  if (res.status === 401) throw new Error('AUTH');
+  if (!res.ok) return null;
+  let data = await res.json();
+  if (!data.results?.length && year) {
+    res = await tmdbRequest('/search/movie', { query, language: 'en-US', include_adult: 'false' });
+    if (res.ok) data = await res.json();
+  }
+  return data.results?.[0]?.id ?? null;
+}
+
+async function searchMovies(query, year) {
+  const params = { query, language: 'en-US', include_adult: 'false' };
+  if (year) params.primary_release_year = year;
+  const res = await tmdbRequest('/search/movie', params);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.results || []).slice(0, 6);
+}
+
+/* =========================================================================
+   4. Graph state + derived recomputation
+   ========================================================================= */
+const state = { nodes: [], links: [] };
+let Graph = null;
+const linkEnd = (n) => (typeof n === 'object' ? n.id : n);
+
+function recomputeDerived() {
+  const typeById = new Map(state.nodes.map((n) => [n.id, n.node_type]));
+  // person nodes carry no VOD economics
+  state.nodes.forEach((n) => { if (n.isPerson || n.isFranchise || n.isLocation || n.isTopic || n.isBook) n.vodCost = null; });
+  const degree = new Map(), anchorTouches = new Map();
+  state.links.forEach((l) => {
+    const s = linkEnd(l.source), t = linkEnd(l.target);
+    degree.set(s, (degree.get(s) || 0) + 1);
+    degree.set(t, (degree.get(t) || 0) + 1);
+    if (typeById.get(s) === 'anchor') anchorTouches.set(t, (anchorTouches.get(t) || 0) + 1);
+    if (typeById.get(t) === 'anchor') anchorTouches.set(s, (anchorTouches.get(s) || 0) + 1);
+  });
+  state.nodes.forEach((n) => {
+    n.degree = degree.get(n.id) || 0;
+    n.anchorConnections = anchorTouches.get(n.id) || 0;
+    n.val = computeNodeSize(n.node_type, n.degree);
+    n.inflatedBudget = inflateBudget(n.budget, n.releaseYear);
+    n.vodCost = estimateVodCost(n, n.anchorConnections);
+  });
+}
+
+const makeNode = (meta, nodeType) => ({ id: meta.tmdb_id, ...meta, node_type: nodeType });
+const linkKey = (a, b) => {
+  const A = String(a), B = String(b), na = +A, nb = +B;
+  const swap = Number.isFinite(na) && Number.isFinite(nb) ? na > nb : A > B;
+  return swap ? `${B}-${A}` : `${A}-${B}`;
+};
+const hasLink = (a, b) => state.links.some((l) => linkKey(linkEnd(l.source), linkEnd(l.target)) === linkKey(a, b));
+
+async function resolveSeed(seed, onProgress) {
+  const entries = seed.movies;
+  const resolved = [];
+  let done = 0;
+  const CHUNK = 6;
+  for (let i = 0; i < entries.length; i += CHUNK) {
+    await Promise.all(entries.slice(i, i + CHUNK).map(async (e) => {
+      let meta = null;
+      try {
+        if (e._hy) {
+          // hydrated seed: render straight from embedded details, zero network
+          meta = {
+            tmdb_id: e.tmdb_id || e.key,
+            title: e._hy.title, releaseYear: e._hy.releaseYear,
+            posterUrl: e._hy.posterUrl, posterUrlLarge: e._hy.posterUrlLarge,
+            overview: e._hy.overview || 'No overview on file.',
+            budget: e._hy.budget || 0, popularity: e._hy.popularity ?? 0,
+            voteAverage: e._hy.voteAverage ?? 0, starPower: e._hy.starPower ?? 0,
+            topCast: e._hy.topCast || [], countries: e._hy.countries || [],
+          };
+        } else if (e.media === 'tv') {
+          const tid = e.tmdb_id || (e.query ? await searchTvId(e.query, e.year) : null);
+          if (tid) meta = await fetchTvFull(tid);
+          else console.warn(`[tmdb] no TV result for "${e.query}"`);
+        } else if (e.tmdb_id) meta = await fetchMovieFull(e.tmdb_id);
+        else if (e.query) {
+          let id = await searchMovieId(e.query, e.year);
+          if (id) meta = await fetchMovieFull(id);
+          else {
+            // graceful fallback: maybe it's a series
+            const tid = await searchTvId(e.query, e.year);
+            if (tid) meta = await fetchTvFull(tid);
+            else console.warn(`[tmdb] no result for "${e.query}" (${e.year ?? 'any year'})`);
+          }
+        }
+      } catch (err) {
+        if (err.message === 'AUTH') throw err;
+        console.warn(`[tmdb] ${e.query ?? e.tmdb_id} → ${err.message}`);
+      }
+      if (meta) resolved.push({ entry: e, meta });
+      onProgress(++done, entries.length);
+    }));
+  }
+  return resolved;
+}
+
+const SEED_OVERRIDE_KEY = 'mbf_seed_override';
+function activeSeed() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SEED_OVERRIDE_KEY));
+    if (o && Array.isArray(o.movies) && o.movies.length) return o;
+  } catch {}
+  return SEED;
+}
+
+async function buildBaseGraph(onProgress) {
+  const s = activeSeed();
+  document.getElementById('seedVer').textContent =
+    'seed: ' + (s._seedVersion || (s === SEED ? 'built-in' : 'imported'));
+  const resolved = await resolveSeed(s, onProgress);
+  if (!resolved.length) throw new Error('No movies could be resolved — check the key and your connection.');
+
+  const refToId = new Map();
+  resolved.forEach(({ entry, meta }) => {
+    refToId.set(meta.tmdb_id, meta.tmdb_id);
+    if (entry.tmdb_id) refToId.set(entry.tmdb_id, meta.tmdb_id);
+    if (entry.key) refToId.set(entry.key, meta.tmdb_id);
+  });
+
+  const seen = new Set();
+  state.nodes = resolved
+    .filter(({ meta }) => !seen.has(meta.tmdb_id) && seen.add(meta.tmdb_id))
+    .map(({ entry, meta }) => makeNode(meta, entry.node_type));
+
+  const edgeKeys = new Set();
+  state.links = [];
+  // Stamp a layout year on every node NOW (from seed), independent of TMDB.
+  resolved.forEach(({ entry, meta }) => {
+    let y = entry.year || null;
+    if (!y && entry._label) { const m = entry._label.match(/\((\d{4})\)/); if (m) y = +m[1]; }
+    if (!y && meta.releaseYear) y = meta.releaseYear;
+    meta._layoutYear = y || 2005;
+  });
+  // base-seed person connectors load after films (refs may use seed keys)
+  window.__pendingSeedPeople = { list: s.people || [], refMap: refToId };
+  resolved.forEach(({ entry, meta }) => (entry.connected_to || []).forEach((refSpec) => {
+    const [ref, reason = 'algo'] = Array.isArray(refSpec) ? refSpec : [refSpec];
+    const target = refToId.get(ref);
+    if (!target || target === meta.tmdb_id) {
+      if (!target) console.warn(`[graph] dropped edge to unresolved ref "${ref}"`);
+      return;
+    }
+    const k = linkKey(meta.tmdb_id, target);
+    if (edgeKeys.has(k)) return;
+    edgeKeys.add(k);
+    state.links.push({ source: meta.tmdb_id, target, reason });
+  }));
+}
+
+/* =========================================================================
+   5. Editor edits — persisted in localStorage
+   edits = { added: [{tmdb_id, node_type}], links: [[a,b]],
+             removed: [ids], removedLinks: [[a,b]] }
+   ========================================================================= */
+/* ── Cloud sync (optional) ──────────────────────────────────────────────
+   If the site is deployed on Netlify with the companion function
+   (netlify/functions/edits.mjs), edits are stored centrally: the editor's
+   curation is shared across all devices AND shown to every visitor.
+   Without the function (file://, previews, plain drag-drop deploys) the
+   app silently falls back to per-browser localStorage. */
+const SYNC_URL = '/.netlify/functions/edits';
+let syncAvailable = false;
+
+async function loadRemoteEdits() {
+  try {
+    const r = await fetch(SYNC_URL, { headers: { accept: 'application/json' } });
+    if (!r.ok) return null;
+    const data = await r.json();
+    syncAvailable = true;
+    return data;
+  } catch { return null; }
+}
+
+let pushTimer = null;
+function pushRemoteEdits() {
+  if (!syncAvailable || !editorAuthed()) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    try {
+      const r = await fetch(SYNC_URL, {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          'x-editor-token': sessionStorage.getItem('mbf_editor_token') || '',
+        },
+        body: JSON.stringify(edits),
+      });
+      if (!r.ok) editorMsg(`Cloud sync rejected the save (${r.status}) — check EDITOR_TOKEN on Netlify.`, true);
+      else updateSyncStatus();
+    } catch (e) { console.warn('[sync] push failed:', e.message); }
+  }, 700);
+}
+
+async function pushNow() {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  if (!syncAvailable) { editorMsg('No cloud backend detected. Deploy the Netlify function, or use the sync code below.', true); return; }
+  editorMsg('Pushing to cloud…');
+  try {
+    const r = await fetch(SYNC_URL, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-editor-token': sessionStorage.getItem('mbf_editor_token') || '' },
+      body: JSON.stringify(edits),
+    });
+    if (r.ok) editorMsg('✓ Pushed. Other devices will get it on their next load or Pull.');
+    else if (r.status === 401) editorMsg('Push rejected (401): EDITOR_TOKEN on Netlify must equal your password.', true);
+    else editorMsg(`Push failed (${r.status}).`, true);
+  } catch (e) { editorMsg('Push failed: ' + e.message, true); }
+}
+
+async function pullNow() {
+  if (!syncAvailable) { editorMsg('No cloud backend detected — nothing to pull. Use the sync code, or deploy the function.', true); return; }
+  editorMsg('Pulling latest…');
+  const remote = await loadRemoteEdits();
+  if (!remote) { editorMsg('Could not reach the cloud store.', true); return; }
+  const base = { added: [], links: [], removed: [], removedLinks: [], reasonOverrides: {}, people: [], removedPeople: [], franchises: [], removedFranchises: [], locations: [], removedLocations: [], topics: [], removedTopics: [], books: [], removedBooks: [] };
+  edits = { ...base, ...remote };
+  localStorage.setItem(EDITS_KEY, JSON.stringify(edits));
+  editorMsg('✓ Pulled the shared curation. Reloading…');
+  setTimeout(() => location.reload(), 700);
+}
+
+function updateEdgeCounts() {
+  // edge counts by reason
+  const counts = {};
+  Object.keys(REASON_META).forEach((k) => (counts[k] = 0));
+  for (const l of state.links) {
+    const r = REASON_META[l.reason] ? l.reason : 'algo';
+    counts[r] = (counts[r] || 0) + 1;
+  }
+  document.querySelectorAll('.edgeCount').forEach((el) => {
+    const k = el.dataset.count;
+    el.textContent = counts[k] ? `· ${counts[k]}` : '· 0';
+  });
+  // node counts by tier (films by tier + people/franchise/location hubs)
+  const tc = {};
+  for (const n of state.nodes) tc[n.node_type] = (tc[n.node_type] || 0) + 1;
+  document.querySelectorAll('.tierCount').forEach((el) => {
+    const k = el.dataset.tiercount;
+    el.textContent = tc[k] ? `· ${tc[k]}` : '· 0';
+  });
+}
+
+function updateSyncStatus() {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = syncAvailable
+    ? '☁ Cloud sync ON — Push shares your edits with every device and visitor.'
+    : '⌂ No backend detected — edits are local to this browser. Use the sync code below to move them to another device, or deploy the Netlify function for automatic sharing.';
+  el.style.color = syncAvailable ? '#4ade80' : 'var(--muted)';
+}
+
+const EDITS_KEY = 'mbf_editor_edits';
+function loadEdits() {
+  const base = { added: [], links: [], removed: [], removedLinks: [], reasonOverrides: {}, people: [], removedPeople: [], franchises: [], removedFranchises: [], locations: [], removedLocations: [], topics: [], removedTopics: [], books: [], removedBooks: [] };
+  try { return { ...base, ...(JSON.parse(localStorage.getItem(EDITS_KEY)) || {}) }; }
+  catch { return base; }
+}
+function saveEdits(e) {
+  localStorage.setItem(EDITS_KEY, JSON.stringify(e));
+  pushRemoteEdits();
+}
+let edits = loadEdits();
+
+async function applyEdits() {
+  for (const a of edits.added) {
+    if (state.nodes.some((n) => n.id === a.tmdb_id)) continue;
+    const meta = await fetchMovieFull(a.tmdb_id).catch(() => null);
+    if (meta) state.nodes.push(makeNode(meta, a.node_type));
+  }
+  const removed = new Set(edits.removed);
+  state.nodes = state.nodes.filter((n) => !removed.has(n.id));
+  const alive = new Set(state.nodes.map((n) => n.id));
+  const cutEdges = new Set(edits.removedLinks.map(([a, b]) => linkKey(a, b)));
+  state.links = state.links.filter((l) => {
+    const s = linkEnd(l.source), t = linkEnd(l.target);
+    return alive.has(s) && alive.has(t) && !cutEdges.has(linkKey(s, t));
+  });
+  edits.links.forEach(([a, b, reason = 'algo']) => {
+    if (alive.has(a) && alive.has(b) && !hasLink(a, b) && !cutEdges.has(linkKey(a, b)))
+      state.links.push({ source: a, target: b, reason });
+  });
+  for (const fr of (edits.franchises || [])) {
+    try { await addFranchiseNode(fr); }
+    catch (e) { console.warn('[franchise] failed:', fr.name, e.message); }
+  }
+  for (const lc of (edits.locations || [])) {
+    try { await addLocationNode(lc); }
+    catch (e) { console.warn('[location] failed:', lc.name, e.message); }
+  }
+  for (const tp of (edits.topics || [])) {
+    try { await addTopicNode(tp); }
+    catch (e) { console.warn('[topic] failed:', tp.name, e.message); }
+  }
+  for (const bk of (edits.books || [])) {
+    try { await addBookNode(bk); }
+    catch (e) { console.warn('[book] failed:', bk.name, e.message); }
+  }
+  // person connector nodes
+  for (const pers of (edits.people || [])) {
+    try { await addPersonNode(pers); }
+    catch (e) { console.warn('[person] failed:', pers.name, e.message); }
+  }
+  // editor recolorings of existing links
+  const overrides = edits.reasonOverrides || {};
+  state.links.forEach((l) => {
+    const k = linkKey(linkEnd(l.source), linkEnd(l.target));
+    if (overrides[k]) l.reason = overrides[k];
+  });
+}
+
+/** Change the editorial reason of an existing edge and persist it. */
+function setLinkReason(a, b, reason) {
+  const k = linkKey(a, b);
+  const link = state.links.find((l) => linkKey(linkEnd(l.source), linkEnd(l.target)) === k);
+  if (!link) return false;
+  link.reason = reason;
+  const editorTuple = edits.links.find(([x, y]) => linkKey(x, y) === k);
+  if (editorTuple) editorTuple[2] = reason;      // it was an editor-made link
+  else edits.reasonOverrides[k] = reason;         // it's a base-seed link → override
+  saveEdits(edits);
+  return true;
+}
+
+function refreshGraph() {
+  updateEdgeCounts();
+  recomputeDerived();
+  if (Graph) Graph.graphData({ nodes: state.nodes, links: state.links });
+}
+
+function exportSeed() {
+  const declared = new Set();
+  const people = state.nodes.filter((n) => n.isPerson).map((p) => ({
+    pid: p.pid, name: p.title,
+    _hy: { photoUrl: p.photoUrl || p.posterUrl || null, popularity: p.popularity ?? 0 },
+    links: state.links
+      .filter((l) => linkEnd(l.source) === p.id || linkEnd(l.target) === p.id)
+      .map((l) => [linkEnd(l.source) === p.id ? linkEnd(l.target) : linkEnd(l.source), l.reason || 'cast']),
+  }));
+  const franchises = state.nodes.filter((n) => n.isFranchise).map((c) => ({
+    cid: c.cid, name: c.title,
+    links: state.links
+      .filter((l) => linkEnd(l.source) === c.id || linkEnd(l.target) === c.id)
+      .map((l) => [linkEnd(l.source) === c.id ? linkEnd(l.target) : linkEnd(l.source), 'franchise']),
+  }));
+  const locations = state.nodes.filter((n) => n.isLocation).map((c) => ({
+    locId: c.locId, name: c.title, blurb: c.overview,
+    links: state.links
+      .filter((l) => linkEnd(l.source) === c.id || linkEnd(l.target) === c.id)
+      .map((l) => [linkEnd(l.source) === c.id ? linkEnd(l.target) : linkEnd(l.source), 'location']),
+  }));
+  const books = state.nodes.filter((n) => n.isBook).map((c) => ({
+    bookId: c.bookId, name: c.title, blurb: c.overview, author: c.author, year: c.releaseYear,
+    links: state.links
+      .filter((l) => linkEnd(l.source) === c.id || linkEnd(l.target) === c.id)
+      .map((l) => [linkEnd(l.source) === c.id ? linkEnd(l.target) : linkEnd(l.source), 'book']),
+  }));
+  const topics = state.nodes.filter((n) => n.isTopic).map((c) => ({
+    topicId: c.topicId, name: c.title, blurb: c.overview,
+    links: state.links
+      .filter((l) => linkEnd(l.source) === c.id || linkEnd(l.target) === c.id)
+      .map((l) => [linkEnd(l.source) === c.id ? linkEnd(l.target) : linkEnd(l.source), 'topic']),
+  }));
+  const movies = state.nodes.filter((n) => !n.isPerson && !n.isFranchise && !n.isLocation && !n.isTopic && !n.isBook).map((n) => {
+    const connected_to = [];
+    state.links.forEach((l) => {
+      const s = linkEnd(l.source), t = linkEnd(l.target);
+      const k = linkKey(s, t);
+      if ((s === n.id || t === n.id) && !declared.has(k)) {
+        declared.add(k);
+        const other = s === n.id ? t : s;
+        connected_to.push(l.reason && l.reason !== 'algo' ? [other, l.reason] : other);
+      }
+    });
+    // hydrated detail block — lets a re-import/bake render with no TMDB calls
+    const hy = {
+      title: n.title, releaseYear: n.releaseYear ?? null,
+      posterUrl: n.posterUrl || null, posterUrlLarge: n.posterUrlLarge || null,
+      overview: n.overview || null, budget: n.budget || 0,
+      popularity: n.popularity ?? 0, voteAverage: n.voteAverage ?? 0,
+      starPower: n.starPower ?? 0, topCast: n.topCast || [], countries: n.countries || [],
+    };
+    if (n.media === 'tv') {
+      return { key: String(n.id), query: n.title, year: n.releaseYear || undefined, media: 'tv',
+               node_type: n.node_type, connected_to, _label: `${n.title} (${n.releaseYear ?? 'TV'})`, _hy: hy };
+    }
+    return { tmdb_id: n.id, node_type: n.node_type, connected_to, _label: `${n.title} (${n.releaseYear ?? '—'})`, _hy: hy };
+  });
+  const blob = new Blob(
+    [JSON.stringify({ _project: 'MoneyBall Films', _exported: new Date().toISOString(), people, franchises, locations, topics, books, movies }, null, 2)],
+    { type: 'application/json' }
+  );
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'moneyball-films-seed.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* =========================================================================
+   6. Rendering
+   ========================================================================= */
+const posterCache = new Map();
+function getPoster(url) {
+  if (!url) return null;
+  if (posterCache.has(url)) return posterCache.get(url);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url;
+  posterCache.set(url, img);
+  return img;
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/**
+ * Self-contained collision force — keeps poster rectangles from overlapping.
+ * O(n²) per iteration, which is trivial at this graph's scale (<~300 nodes),
+ * and it removes any dependency on external d3 bundles. API-compatible with
+ * the d3 force contract force-graph expects: fn(alpha) + fn.initialize(nodes).
+ */
+/**
+ * Chronological drift: each film's x is gently pulled toward a position set
+ * by its release year (old cinema left, new releases right). This both breaks
+ * the "perfect ball" equilibrium and gives the x-axis meaning.
+ */
+function yearFlow(strength = 0.018, scale = 18, pivot = 1998) {
+  let nodes = [];
+  function force(alpha) {
+    for (const n of nodes) {
+      if (!Number.isFinite(n.x)) continue;
+      const yr = n._layoutYear || 2005;
+      const target = (yr - pivot) * scale;   // wide horizontal spread by year
+      n.vx = (n.vx || 0) + (target - n.x) * strength * alpha;
+    }
+  }
+  force.initialize = (n) => { nodes = n; };
+  return force;
+}
+
+// Gentle pull toward the origin on one axis — keeps a widely-spread graph
+// from drifting away, without clumping it. API-compatible with d3 forces.
+function d3xy(axis, strength = 0.045) {
+  let nodes = [];
+  function force(alpha) {
+    for (const n of nodes) {
+      if (!Number.isFinite(n[axis])) continue;
+      n['v' + axis] = (n['v' + axis] || 0) - n[axis] * strength * alpha;
+    }
+  }
+  force.initialize = (n) => { nodes = n; };
+  return force;
+}
+
+function posterCollide({ padding = 1.12, iterations = 2 } = {}) {
+  let nodes = [];
+  const radius = (n) => (Number.isFinite(n.val) ? n.val : 7) * 1.75; // ≈ poster half-diagonal
+  function force(alpha) {
+    for (let k = 0; k < iterations; k++) {
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) continue;
+        const ra = radius(a);
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+          const min = (ra + radius(b)) * padding;
+          let dx = b.x - a.x, dy = b.y - a.y;
+          let d = Math.hypot(dx, dy);
+          if (d >= min) continue;
+          if (d === 0) { dx = (Math.random() - 0.5) * 1e-3; dy = (Math.random() - 0.5) * 1e-3; d = Math.hypot(dx, dy); }
+          const push = ((min - d) / d) * 0.5 * alpha * 1.6;
+          const px = dx * push, py = dy * push;
+          a.x -= px; a.y -= py;
+          b.x += px; b.y += py;
+        }
+      }
+    }
+  }
+  force.initialize = (n) => { nodes = n; };
+  return force;
+}
+
+let hoverNode = null;
+let hoverLinks = new Set();
+let hoverNeighbors = new Set();
+let linkMode = false, unlinkMode = false;
+let linkFirst = null;
+let searchGlow = null;  // node highlighted after viewer search
+
+function startGraph() {
+  // Seed initial positions as a chronological band with vertical scatter —
+  // the layout starts non-round and relaxes from there (never a circle).
+  // Deterministic phyllotaxis (sunflower) spiral seeding → consistent radial start every load,
+  // so the sim reliably settles into a galaxy instead of a random crowd.
+  {
+    const GA = Math.PI * (3 - Math.sqrt(5)); // golden angle
+    let idx = 0;
+    for (const n of state.nodes) {
+      if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) {
+        const a = idx * GA;
+        const r = 26 * Math.sqrt(idx);
+        n.x = Math.cos(a) * r;
+        n.y = Math.sin(a) * r;
+      }
+      idx++;
+    }
+  }
+  const nodeType = (n) => (typeof n === 'object' ? n.node_type : state.nodes.find((x) => x.id === n)?.node_type);
+  const isAnchorLink = (l) => nodeType(l.source) === 'anchor' || nodeType(l.target) === 'anchor';
+  const hc = document.getElementById('hoverCard');
+
+  Graph = ForceGraph()(document.getElementById('graph'))
+    .graphData({ nodes: state.nodes, links: state.links })
+    .backgroundColor('#080c14')
+    .nodeLabel(() => '')
+    .nodeCanvasObject((node, ctx, scale) => {
+      if (!Number.isFinite(node.x) || !Number.isFinite(node.y) || !Number.isFinite(node.val)) return;
+      if (node.isBook) {
+        const r = node.val * 1.5;
+        const hovB = hoverNode && hoverNode.id === node.id;
+        const dimB = (pathNodes.size && !pathNodes.has(node.id)) || (hoverNode && !hovB && !hoverNeighbors.has(node.id));
+        ctx.globalAlpha = dimB ? 0.22 : 1.0;
+        // book "spine plate": rounded rect
+        const w = r * 1.7, h = r * 2.1, x = node.x - w / 2, y = node.y - h / 2, rad = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y); ctx.lineTo(x + w - rad, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad); ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad); ctx.quadraticCurveTo(x, y, x + rad, y); ctx.closePath();
+        ctx.fillStyle = 'rgba(232,121,249,0.14)'; ctx.fill();
+        ctx.lineWidth = hovB ? 2.4 : 1.5; ctx.strokeStyle = hovB ? '#f0abfc' : 'rgba(232,121,249,0.9)'; ctx.stroke();
+        // spine line
+        ctx.beginPath(); ctx.moveTo(x + w * 0.32, y + 2); ctx.lineTo(x + w * 0.32, y + h - 2);
+        ctx.strokeStyle = 'rgba(232,121,249,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+        if (scale > 0.8 || hovB || node.val > 12) {
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = '4.4px "DM Mono"';
+          ctx.fillStyle = 'rgba(240,171,252,0.95)';
+          ctx.fillText(node.title, node.x, node.y + h / 2 + 2);
+        }
+        ctx.globalAlpha = 1.0;
+        return;
+      }
+      if (node.isTopic) {
+        const r = node.val * 1.5;
+        const hovT = hoverNode && hoverNode.id === node.id;
+        const dimT = (pathNodes.size && !pathNodes.has(node.id)) || (hoverNode && !hovT && !hoverNeighbors.has(node.id));
+        ctx.globalAlpha = dimT ? 0.22 : 1.0;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = Math.PI / 6 + k * Math.PI / 3;
+          const px = node.x + r * Math.cos(ang), py = node.y + r * Math.sin(ang);
+          k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(96,165,250,0.14)'; ctx.fill();
+        ctx.lineWidth = hovT ? 2.4 : 1.5;
+        ctx.strokeStyle = hovT ? '#93c5fd' : 'rgba(96,165,250,0.9)'; ctx.stroke();
+        ctx.font = `${Math.max(4.4, r * 0.5)}px "DM Mono"`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('#', node.x, node.y);
+        if (scale > 0.8 || hovT || node.val > 12) {
+          ctx.textBaseline = 'top'; ctx.font = '4.4px "DM Mono"';
+          ctx.fillStyle = 'rgba(147,197,253,0.95)';
+          ctx.fillText(node.title, node.x, node.y + r + 2);
+        }
+        ctx.globalAlpha = 1.0;
+        return;
+      }
+      if (node.isLocation) {
+        const r = node.val * 1.5;
+        const hovL = hoverNode && hoverNode.id === node.id;
+        const dimL = hoverNode && !hovL && !hoverNeighbors.has(node.id);
+        ctx.globalAlpha = dimL ? 0.22 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y - r); ctx.lineTo(node.x + r, node.y);
+        ctx.lineTo(node.x, node.y + r); ctx.lineTo(node.x - r, node.y); ctx.closePath();
+        ctx.fillStyle = 'rgba(245,158,11,0.16)'; ctx.fill();
+        ctx.lineWidth = hovL ? 2.4 : 1.5;
+        ctx.strokeStyle = hovL ? '#fbbf24' : 'rgba(245,158,11,0.9)'; ctx.stroke();
+        ctx.font = `${Math.max(4.2, r * 0.5)}px "DM Mono"`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('◆', node.x, node.y);
+        if (scale > 0.8 || hovL || node.val > 12) {
+          ctx.textBaseline = 'top'; ctx.font = '4.4px "DM Mono"';
+          ctx.fillStyle = 'rgba(251,191,36,0.95)';
+          ctx.fillText(node.title, node.x, node.y + r + 2);
+        }
+        ctx.globalAlpha = 1.0;
+        return;
+      }
+      if (node.isFranchise) {
+        const r = node.val * 1.3, d = r * 2;
+        const hovF = hoverNode && hoverNode.id === node.id;
+        const dimF = hoverNode && !hovF && !hoverNeighbors.has(node.id);
+        ctx.globalAlpha = dimF ? 0.22 : 1.0;
+        ctx.save();
+        roundedRect(ctx, node.x - r, node.y - r, d, d, 3);
+        ctx.clip();
+        const fimg = getPoster(node.posterUrl);
+        if (fimg && fimg.complete && fimg.naturalWidth > 0) {
+          ctx.fillStyle = '#0b0f17'; ctx.fillRect(node.x - r, node.y - r, d, d);
+          const sc = Math.max(d / fimg.naturalWidth, d / fimg.naturalHeight);
+          ctx.drawImage(fimg, node.x - (fimg.naturalWidth * sc) / 2, node.y - (fimg.naturalHeight * sc) / 2,
+            fimg.naturalWidth * sc, fimg.naturalHeight * sc);
+        } else {
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(node.x - r, node.y - r, d, d);
+          ctx.fillStyle = '#f1f5f9'; ctx.font = `${r}px "DM Mono"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('▣', node.x, node.y);
+        }
+        ctx.restore();
+        roundedRect(ctx, node.x - r, node.y - r, d, d, 3);
+        ctx.lineWidth = hovF ? 2.4 : 1.4;
+        ctx.strokeStyle = hovF ? '#ffffff' : 'rgba(241,245,249,0.85)';
+        ctx.stroke();
+        if (scale > 0.9 || hovF || node.val > 10) {
+          ctx.font = '4.2px "DM Mono"'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(241,245,249,0.95)';
+          ctx.fillText(node.title, node.x, node.y + r + 2);
+        }
+        ctx.globalAlpha = 1.0;
+        return;
+      }
+      if (node.isPerson) {
+        const r = node.val * 1.35;
+        const hoveredP = hoverNode && hoverNode.id === node.id;
+        const dimmedP = (pathNodes.size && !pathNodes.has(node.id)) || (hoverNode && !hoveredP && !hoverNeighbors.has(node.id));
+        ctx.globalAlpha = dimmedP ? 0.22 : 1.0;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(node.x, node.y, r, 0, Math.PI * 2); ctx.clip();
+        const pimg = getPoster(node.posterUrl);
+        if (pimg && pimg.complete && pimg.naturalWidth > 0) {
+          const sc = Math.max((r * 2) / pimg.naturalWidth, (r * 2) / pimg.naturalHeight);
+          ctx.drawImage(pimg, node.x - (pimg.naturalWidth * sc) / 2, node.y - (pimg.naturalHeight * sc) / 2,
+            pimg.naturalWidth * sc, pimg.naturalHeight * sc);
+        } else {
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(node.x - r, node.y - r, r * 2, r * 2);
+          ctx.fillStyle = '#fbbf24'; ctx.font = `${r}px "DM Mono"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(node.title.slice(0, 1), node.x, node.y);
+        }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+        ctx.lineWidth = hoveredP ? 2.4 : 1.4;
+        ctx.strokeStyle = hoveredP ? '#fcd34d' : 'rgba(251,191,36,0.9)';
+        ctx.stroke();
+        if (scale > 0.9 || hoveredP || node.val > 10) {
+          ctx.font = `${Math.max(3.4, 4.2)}px "DM Mono"`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(251,191,36,0.95)';
+          ctx.fillText(node.title, node.x, node.y + r + 2);
+        }
+        ctx.globalAlpha = 1.0;
+        return;
+      }
+      const s = node.val, w = s * 1.9, h = s * 2.85;
+      const x = node.x - w / 2, y = node.y - h / 2, r = s * 0.28;
+      const tier = TIER_META[node.node_type] || TIER_META.tier_2_catalogue;
+      const hovered = hoverNode && hoverNode.id === node.id;
+      const linking = linkFirst && linkFirst.id === node.id;
+      const found = searchGlow && searchGlow.id === node.id;
+      const dimmed = hoverNode && !hovered && !hoverNeighbors.has(node.id);
+      ctx.globalAlpha = dimmed ? 0.22 : 1.0;
+
+      if (node.node_type === 'anchor' || hovered || linking || found) {
+        ctx.save();
+        ctx.shadowColor = linking ? '#38bdf8' : found ? '#fcd34d' : tier.color;
+        ctx.shadowBlur = hovered || linking || found ? 24 : 14;
+        roundedRect(ctx, x, y, w, h, r);
+        ctx.fillStyle = '#080c14';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      roundedRect(ctx, x, y, w, h, r);
+      ctx.save();
+      ctx.clip();
+      const img = getPoster(node.posterUrl);
+      if (img && img.complete && img.naturalWidth > 0) {
+        // letterbox: dark backing card, then whole poster scaled to FIT
+        ctx.fillStyle = '#0b0f17';
+        ctx.fillRect(x, y, w, h);
+        const sc = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+        const dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = tier.color;
+        ctx.font = `${s * 0.7}px "DM Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((node.title || '?').split(' ').slice(0, 2).map((t) => t[0]).join(''), node.x, node.y);
+      }
+      ctx.restore();
+
+      roundedRect(ctx, x, y, w, h, r);
+      ctx.lineWidth = (node.node_type === 'anchor' ? 2.4 : 1.4) / Math.sqrt(scale);
+      ctx.strokeStyle = linking ? '#38bdf8' : found ? '#fcd34d' : tier.color;
+      ctx.stroke();
+
+      const labelThreshold = node.node_type === 'anchor' ? 0.55 : 1.6;
+      if (scale > labelThreshold || found) {
+        ctx.font = `${Math.max(2.6, 10 / scale)}px "DM Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = node.node_type === 'anchor' || found ? 'rgba(252,211,77,0.95)' : 'rgba(226,232,240,0.92)';
+        ctx.fillText(node.title, node.x, y + h + 2);
+      }
+      ctx.globalAlpha = 1.0;
+    })
+    .nodePointerAreaPaint((node, color, ctx) => {
+      const s = node.val, w = s * 1.9, h = s * 2.85;
+      ctx.fillStyle = color;
+      ctx.fillRect(node.x - w / 2, node.y - h / 2, w, h);
+    })
+    .onNodeHover((node) => {
+      hoverNode = node || null;
+      if (cKeyArmed && (!node || node.id !== cKeyArmed.id)) { cKeyArmed = null; cKeyAll = []; cKeyPageIdx = 0; hideCHint(); }
+      // build the set of links touching the hovered node for highlight
+      hoverLinks = new Set();
+      hoverNeighbors = new Set();
+      if (node) {
+        for (const l of state.links) {
+          if (!linkShown(l)) continue; // filtered-out links don't participate
+          const s = linkEnd(l.source), t = linkEnd(l.target);
+          if (s === node.id || t === node.id) {
+            hoverLinks.add(l);
+            hoverNeighbors.add(s === node.id ? t : s);
+          }
+        }
+      }
+      document.body.style.cursor = node ? 'pointer' : 'default';
+      if (node) {
+        document.getElementById('hcTitle').textContent = node.title;
+        document.getElementById('hcYear').textContent = node.releaseYear ?? '';
+        const sub = document.getElementById('hcSub');
+        if (node.isBook) {
+          sub.textContent = `${TIER_META.book_hub.label}${node.author ? ' · ' + node.author : ''} · ${node.degree} film${node.degree === 1 ? '' : 's'}`;
+        } else if (node.isTopic) {
+          sub.textContent = `${TIER_META.topic_hub.label} · ${node.degree} film${node.degree === 1 ? '' : 's'}`;
+        } else if (node.isLocation) {
+          sub.textContent = `${TIER_META.location_hub.label} · ${node.degree} film${node.degree === 1 ? '' : 's'}`;
+        } else if (node.isFranchise) {
+          sub.textContent = `${TIER_META.franchise_hub.label} · ${node.degree} film${node.degree === 1 ? '' : 's'}`;
+        } else if (node.isPerson) {
+          sub.textContent = `${TIER_META.person.label} · ${node.degree} film${node.degree === 1 ? '' : 's'} · ${REASON_META[node.personReason]?.label ?? ''}`;
+        } else {
+          const costTxt = node.vodCost.mode === 'theatrical' ? 'theatrical window — not for sale' : `est. ${node.vodCost.formatted}`;
+          sub.textContent = `${TIER_META[node.node_type].label} · ${node.degree} edge${node.degree === 1 ? '' : 's'} · ★${node.starPower ? node.starPower.toFixed(1) : '—'} · ${costTxt}`;
+        }
+        sub.style.color = TIER_META[node.node_type].color;
+        hc.style.display = 'block';
+      } else hc.style.display = 'none';
+    })
+    .onNodeClick((node) => {
+      if (linkMode && editorAuthed()) {
+        if (!linkFirst) { linkFirst = node; editorMsg(`Link: ${node.title} → click a second node`); return; }
+        if (linkFirst.id === node.id) { linkFirst = null; editorMsg('Link cancelled.'); return; }
+        if (hasLink(linkFirst.id, node.id)) {
+          const r = document.getElementById('edLinkReason').value;
+          setLinkReason(linkFirst.id, node.id, r);
+          editorMsg(`Recolored ${linkFirst.title} ↔ ${node.title} → ${REASON_META[r].label}.`);
+          linkFirst = null;
+          refreshGraph();
+          return;
+        }
+        const reason = document.getElementById('edLinkReason').value;
+        state.links.push({ source: linkFirst.id, target: node.id, reason });
+        edits.links.push([linkFirst.id, node.id, reason]);
+        edits.removedLinks = edits.removedLinks.filter(([a, b]) => linkKey(a, b) !== linkKey(linkFirst.id, node.id));
+        saveEdits(edits);
+        editorMsg(`Linked ${linkFirst.title} ↔ ${node.title}.`);
+        linkFirst = null;
+        refreshGraph();
+        return;
+      }
+      openModal(node);
+    })
+    .linkHoverPrecision(8)
+    .onLinkHover((link) => {
+      if ((unlinkMode || linkMode) && editorAuthed()) document.body.style.cursor = link ? 'crosshair' : 'default';
+    })
+    .onLinkClick((link) => {
+      if (linkMode && editorAuthed() && link) {
+        const s = linkEnd(link.source), t = linkEnd(link.target);
+        const r = document.getElementById('edLinkReason').value;
+        setLinkReason(s, t, r);
+        const name = (id) => state.nodes.find((n) => n.id === id)?.title ?? id;
+        editorMsg(`Recolored ${name(s)} ↔ ${name(t)} → ${REASON_META[r].label}.`);
+        refreshGraph();
+        return;
+      }
+      if (!(unlinkMode && editorAuthed()) || !link) return;
+      const s = linkEnd(link.source), t = linkEnd(link.target);
+      const k = linkKey(s, t);
+      state.links = state.links.filter((l) => linkKey(linkEnd(l.source), linkEnd(l.target)) !== k);
+      edits.links = edits.links.filter(([a, b]) => linkKey(a, b) !== k);       // if it was an editor link, forget it
+      delete edits.reasonOverrides[k];
+      if (!edits.removedLinks.some(([a, b]) => linkKey(a, b) === k)) edits.removedLinks.push([s, t]); // if base link, remember the cut
+      saveEdits(edits);
+      const name = (id) => state.nodes.find((n) => n.id === id)?.title ?? id;
+      editorMsg(`Unlinked ${name(s)} ↮ ${name(t)}.`);
+      refreshGraph();
+    })
+    .nodeVisibility((n) => !hiddenTiers.has(n.node_type))
+    .linkVisibility((l) => linkShown(l))
+    .linkColor((l) => {
+      if (pathLinks.size) return pathLinks.has(l) ? reasonColor(l, 1.0) : reasonColor(l, 0.04);
+      if (hoverNode) {
+        return hoverLinks.has(l) ? reasonColor(l, 1.0) : reasonColor(l, 0.06);
+      }
+      return reasonColor(l, isAnchorLink(l) ? 0.22 : 0.07);
+    })
+    .linkWidth((l) => {
+      if (pathLinks.size) return pathLinks.has(l) ? 4.0 : 0.3;
+      if (hoverNode) return hoverLinks.has(l) ? 3.2 : 0.4;
+      return isAnchorLink(l) ? 1.1 : 0.5;
+    })
+    .linkDirectionalParticles((l) => {
+      if (hoverNode) return hoverLinks.has(l) ? 4 : 0;
+      return isAnchorLink(l) ? 2 : 0;
+    })
+    .linkDirectionalParticleSpeed((l) => {
+      // dots travel outward from the anchor: reverse when the anchor is the link's target
+      const anchorIsTarget = nodeType(l.target) === 'anchor';
+      return anchorIsTarget ? -0.005 : 0.005;
+    })
+    .linkDirectionalParticleWidth((l) => (hoverNode && hoverLinks.has(l) ? 3 : 2))
+    .linkDirectionalParticleColor((l) => reasonColor(l, 1.0))
+    .cooldownTicks(320)
+    .onEngineStop(() => {
+      updateEdgeCounts();
+      const finite = state.nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y));
+      if (finite) Graph.zoomToFit(800, 200);
+      else console.warn('[graph] non-finite node positions — skipping zoomToFit');
+    });
+  window.Graph = Graph;   // expose immediately so WASD/F work before the sim settles
+  // ── Spacing tuning for a DENSE graph (~1200 edges) ──
+  // Very strong repulsion + long links + firm collision spread the web across
+  // a wide area instead of collapsing into a ball. Purely visual; no data touched.
+  try {
+    Graph.d3Force('charge').strength(-3200).distanceMax(2200); // strong, long-reach repulsion → fills 2D space
+    // Short, STRONG links so connected entities snuggle: a mockbuster sits on its
+    // target, a director's films hug the hub. Adjacency links (mockbuster→target)
+    // are the tightest of all.
+    Graph.d3Force('link')
+      .distance((l) => ({ algo: 55, franchise: 78, cast: 100, director: 100, screenwriter: 106,
+        producer: 110, cinematographer: 106, composer: 106, location: 150, topical: 150 }[linkReason(l)] ?? 130))
+      .strength((l) => ({ algo: 0.9, franchise: 0.75, location: 0.3, topical: 0.4 }[linkReason(l)] ?? 0.6));
+    Graph.d3Force('collide', posterCollide({ padding: 4.5, iterations: 5 }));
+    try {
+      // GALACTIC STRUCTURE: degree-weighted gravity toward center forms a dense bright core
+      // with a sparse halo — reliably galaxy-shaped, not a uniform crowd. Applied as custom forces.
+      const maxDeg = Math.max(1, ...state.nodes.map((n) => n.degree || 0));
+      const galaxyForce = (alpha) => {
+        for (const n of state.nodes) {
+          const g = 0.00004 + Math.pow((n.degree || 0) / maxDeg, 1.4) * 0.0032; // hubs pulled hard
+          n.vx -= n.x * g * alpha;
+          n.vy -= n.y * g * alpha;
+        }
+      };
+      Graph.d3Force('galaxy', galaxyForce);
+      Graph.d3Force('x', null);        // no chronological pull — gravity shapes it
+      Graph.d3Force('y', null);
+      Graph.d3Force('center', null);
+    } catch (e) {}
+  } catch (err) {
+    console.warn('[graph] force tuning failed, using defaults:', err.message);
+  }
+
+  window.addEventListener('resize', () => Graph.width(innerWidth).height(innerHeight));
+}
+
+/* ---- C link-jump: press C over a node to number its links, then a digit to travel ---- */
+let cKeyArmed = null;      // the node whose links are numbered
+let cKeyAll = [];          // ALL neighbours, ordered
+let cKeyPageIdx = 0;       // current page (9 per page)
+const C_PER_PAGE = 9;
+function cKeyArmNode(node) {
+  const nb = [];
+  for (const l of state.links) {
+    const s = linkEnd(l.source), t = linkEnd(l.target);
+    if (s === node.id || t === node.id) {
+      const otherId = s === node.id ? t : s;
+      const other = state.nodes.find((n) => n.id === otherId);
+      if (other) nb.push({ node: other, link: l, reason: l.reason });
+    }
+  }
+  const rank = { franchise: 0, director: 1, screenwriter: 2, producer: 3, cast: 4, cinematographer: 5, composer: 6, topic: 7, location: 8, book: 9, algo: 10, topical: 11 };
+  nb.sort((a, b) => (rank[a.reason] ?? 9) - (rank[b.reason] ?? 9) || (b.node.degree || 0) - (a.node.degree || 0));
+  cKeyAll = nb;
+  cKeyPageIdx = 0;
+  cKeyArmed = nb.length ? node : null;
+  if (cKeyArmed && Graph.refresh) Graph.refresh();
+  showCHint();
+}
+function cKeyPageSlice() {
+  const start = cKeyPageIdx * C_PER_PAGE;
+  return cKeyAll.slice(start, start + C_PER_PAGE);
+}
+function cKeyPage(dir) {
+  const maxPage = Math.ceil(cKeyAll.length / C_PER_PAGE) - 1;
+  cKeyPageIdx = Math.max(0, Math.min(maxPage, cKeyPageIdx + dir));
+  showCHint();
+}
+function cKeyJump(n) {
+  const target = cKeyPageSlice()[n - 1];
+  if (!target) return;
+  Graph.centerAt(target.node.x, target.node.y, 600);
+  Graph.zoom(3.5, 600);
+  cKeyArmed = null; cKeyAll = []; cKeyPageIdx = 0; hideCHint();
+  if (Graph.refresh) Graph.refresh();
+}
+function showCHint() {
+  let el = document.getElementById('cHint');
+  if (!el) { el = document.createElement('div'); el.id = 'cHint'; document.body.appendChild(el); }
+  if (!cKeyArmed) { el.style.display = 'none'; return; }
+  const total = cKeyAll.length, pages = Math.ceil(total / C_PER_PAGE);
+  const slice = cKeyPageSlice();
+  let head = `<b>Jump to a link</b> — press a number`;
+  if (pages > 1) head += ` &nbsp;·&nbsp; set ${cKeyPageIdx + 1}/${pages} <span class="ck">+</span>/<span class="ck">−</span> to page (${total} links)`;
+  el.innerHTML = head + ':<br>' +
+    slice.map((x, i) => `<span class="ci">${i + 1}</span> ${x.node.title} <em>(${(REASON_META[x.reason]||{}).label||x.reason})</em>`).join('<br>');
+  el.style.display = 'block';
+}
+function hideCHint() { const el = document.getElementById('cHint'); if (el) el.style.display = 'none'; }
+
+/* ---- WASD / arrow-key panning ---- */
+(() => {
+  const held = new Set();
+  const PAN = 26; // px per frame at zoom 1
+  const KEYMAP = { w: [0,-1], a: [-1,0], s: [0,1], d: [1,0],
+    arrowup: [0,-1], arrowleft: [-1,0], arrowdown: [0,1], arrowright: [1,0] };
+  addEventListener('keydown', (e) => {
+    const t = e.target.tagName;
+    if (t === 'INPUT' || t === 'TEXTAREA' || e.metaKey || e.ctrlKey) return; // don't hijack typing
+    const k = e.key.toLowerCase();
+    if (KEYMAP[k]) { held.add(k); e.preventDefault(); }
+    if (k === 'f' && window.Graph) { Graph.zoomToFit(600, 120); e.preventDefault(); }
+    if (k === 'z' && window.Graph) {
+      // zoom IN (opposite of X). If hovering something, zoom toward it; else zoom in place.
+      if (hoverNode) Graph.centerAt(hoverNode.x, hoverNode.y, 400);
+      Graph.zoom((Graph.zoom() || 1) * 1.6, 400);
+      e.preventDefault();
+    }
+    if (k === 'x' && window.Graph) {
+      // zoom OUT (opposite of Z)
+      Graph.zoom((Graph.zoom() || 1) * 0.62, 400);
+      e.preventDefault();
+    }
+    if (window.Graph && hoverNode) {
+      // C arms link-jump; digit jumps to that neighbour; +/- page through link sets
+      if (k === 'c') { cKeyArmNode(hoverNode); e.preventDefault(); }
+      else if (cKeyArmed && (k === '+' || k === '=')) { cKeyPage(1); e.preventDefault(); }
+      else if (cKeyArmed && (k === '-' || k === '_')) { cKeyPage(-1); e.preventDefault(); }
+      else if (/^[1-9]$/.test(k) && cKeyArmed) { cKeyJump(+k); e.preventDefault(); }
+    }
+  });
+  addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => held.clear());
+  function loop() {
+    if (held.size && window.Graph) {
+      let dx = 0, dy = 0;
+      for (const k of held) { const v = KEYMAP[k]; dx += v[0]; dy += v[1]; }
+      if (dx || dy) {
+        const z = (typeof Graph.zoom === 'function' ? Graph.zoom() : 1) || 1;
+        const c = (typeof Graph.centerAt === 'function' ? Graph.centerAt() : null);
+        if (c && Number.isFinite(c.x) && Number.isFinite(c.y)) {
+          Graph.centerAt(c.x + (dx * PAN) / z, c.y + (dy * PAN) / z, 0);
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ---- hover hint: press Z to zoom, C to jump links ---- */
+(() => {
+  let hint;
+  function ensure() { if (!hint) { hint = document.createElement('div'); hint.id = 'zHint'; document.body.appendChild(hint); } return hint; }
+  setInterval(() => {
+    const h = ensure();
+    if (hoverNode && !cKeyArmed) { h.textContent = 'Z zoom in · X out · C jump a link'; h.style.display = 'block'; }
+    else if (!hoverNode) { h.style.display = 'none'; }
+  }, 120);
+})();
+
+/* ---- viewer search ---- */
+const vsInput = document.getElementById('vsInput');
+const vsResults = document.getElementById('vsResults');
+// ---- Two-entity shortest-path ----
+let pathNodes = new Set();   // node ids on the path
+let pathLinks = new Set();   // link objects on the path
+function resolveEntity(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return null;
+  let hit = state.nodes.find((n) => n.title.toLowerCase() === q);
+  if (hit) return hit;
+  const partial = state.nodes.filter((n) => n.title.toLowerCase().includes(q));
+  partial.sort((a, b) => (b.degree || 0) - (a.degree || 0));
+  return partial[0] || null;
+}
+function shortestPath(aId, bId) {
+  // BFS on the undirected link graph — but never route THROUGH topic or location hubs.
+  const nodeById = new Map(state.nodes.map((n) => [n.id, n]));
+  const isTransit = (id) => {
+    const n = nodeById.get(id);
+    return !(n && (n.isTopic || n.isLocation)); // topics & locations can't be waypoints
+  };
+  const adj = new Map();
+  for (const l of state.links) {
+    const s = linkEnd(l.source), t = linkEnd(l.target);
+    // skip any edge involving a topic/location hub so paths can't hop through them
+    if (!isTransit(s) || !isTransit(t)) continue;
+    if (!adj.has(s)) adj.set(s, []);
+    if (!adj.has(t)) adj.set(t, []);
+    adj.get(s).push([t, l]); adj.get(t).push([s, l]);
+  }
+  const prev = new Map([[aId, null]]);
+  const q = [aId];
+  while (q.length) {
+    const cur = q.shift();
+    if (cur === bId) break;
+    for (const [nb, l] of (adj.get(cur) || [])) {
+      if (!prev.has(nb)) { prev.set(nb, [cur, l]); q.push(nb); }
+    }
+  }
+  if (!prev.has(bId)) return null;
+  const nodeSeq = [], linkSeq = [];
+  let cur = bId;
+  while (cur !== aId) {
+    const [p, l] = prev.get(cur);
+    nodeSeq.unshift(cur); linkSeq.unshift(l); cur = p;
+  }
+  nodeSeq.unshift(aId);
+  return { nodeSeq, linkSeq };
+}
+function runPathfind() {
+  const a = resolveEntity(document.getElementById('vsInput').value);
+  const b = resolveEntity(document.getElementById('vsPathB').value);
+  const msg = document.getElementById('vsPathMsg');
+  if (!a || !b) { msg.innerHTML = 'Type two entities that exist in the graph.'; return; }
+  if (a.id === b.id) { msg.innerHTML = 'Pick two different entities.'; return; }
+  const bad = [a, b].find((n) => n.isTopic || n.isLocation);
+  if (bad) {
+    msg.innerHTML = `<span class="hop">${bad.title}</span> is a ${bad.isTopic ? 'topic' : 'location'} hub — these can't be path endpoints. Pick a film, person, or franchise.`;
+    return;
+  }
+  const res = shortestPath(a.id, b.id);
+  if (!res) { msg.innerHTML = `<span class="hop">${a.title}</span> and <span class="hop">${b.title}</span> aren't connected.`; return; }
+  pathNodes = new Set(res.nodeSeq);
+  pathLinks = new Set(res.linkSeq);
+  // describe the chain
+  const names = res.nodeSeq.map((id) => state.nodes.find((n) => n.id === id)?.title ?? '?');
+  msg.innerHTML = `${res.linkSeq.length} hop${res.linkSeq.length === 1 ? '' : 's'}: ` +
+    names.map((n) => `<span class="hop">${n}</span>`).join(' → ');
+  // frame the path
+  const xs = res.nodeSeq.map((id) => state.nodes.find((n) => n.id === id)?.x).filter(Number.isFinite);
+  const ys = res.nodeSeq.map((id) => state.nodes.find((n) => n.id === id)?.y).filter(Number.isFinite);
+  if (xs.length) {
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    Graph.centerAt(cx, cy, 800); Graph.zoom(2.2, 800);
+  }
+  if (Graph.refresh) Graph.refresh();
+}
+function clearPath() { pathNodes = new Set(); pathLinks = new Set(); if (Graph && Graph.refresh) Graph.refresh(); }
+
+function flyTo(node) {
+  Graph.centerAt(node.x, node.y, 700);
+  Graph.zoom(3.2, 700);
+  searchGlow = node;
+  setTimeout(() => { if (searchGlow && searchGlow.id === node.id) searchGlow = null; }, 3500);
+}
+var pathMode = (typeof pathMode !== 'undefined') ? pathMode : false;
+const _roleWord = (r) => ({ director: 'Director', screenwriter: 'Screenwriter', producer: 'Producer',
+  cinematographer: 'Cinematographer', composer: 'Composer', cast: 'Actor', location: 'Location',
+  producer_writer: 'Producer/Writer' }[r] || 'Person');
+const _kindOf = (n) => n.isPerson ? _roleWord(n.personReason)
+  : n.isFranchise ? 'Franchise' : n.isLocation ? 'Location'
+  : n.media === 'tv' ? 'TV series' : (TIER_META[n.node_type]?.label ?? 'Film');
+function renderSuggest(q, onPick) {
+  q = q.trim().toLowerCase();
+  if (!q || !state.nodes.length) { vsResults.classList.remove('open'); return; }
+  const matches = state.nodes.filter((n) => n.title.toLowerCase().includes(q)).slice(0, 9);
+  if (!matches.length) { vsResults.innerHTML = '<div class="vsItem"><span style="color:var(--muted)">No match in the network</span></div>'; vsResults.classList.add('open'); return; }
+  vsResults.innerHTML = matches.map((n) =>
+    `<div class="vsItem" data-id="${n.id}"><span>${n.title}</span><span class="yr">${n.isPerson || n.isFranchise || n.isLocation ? _kindOf(n) : (n.releaseYear ?? 'TBA')}</span></div>`).join('');
+  vsResults.classList.add('open');
+  vsResults.querySelectorAll('.vsItem[data-id]').forEach((el) => el.addEventListener('click', () => {
+    const node = state.nodes.find((n) => String(n.id) === el.dataset.id);
+    if (!node) return;
+    vsResults.classList.remove('open');
+    onPick(node);
+  }));
+}
+// second path field shares the same suggestion list; picking fills the field
+document.getElementById('vsPathB').addEventListener('input', (e) => {
+  renderSuggest(e.target.value, (node) => { e.target.value = node.title; });
+});
+vsInput.addEventListener('input', () => {
+  const q = vsInput.value.trim().toLowerCase();
+  if (pathMode) { renderSuggest(vsInput.value, (node) => { vsInput.value = node.title; }); return; }
+  if (!q || !state.nodes.length) { vsResults.classList.remove('open'); return; }
+  const roleWord = _roleWord, kindOf = _kindOf;
+  const matches = state.nodes.filter((n) => n.title.toLowerCase().includes(q)).slice(0, 9);
+  if (!matches.length) { vsResults.innerHTML = '<div class="vsItem"><span style="color:var(--muted)">No match in the network</span></div>'; vsResults.classList.add('open'); return; }
+  vsResults.innerHTML = matches.map((n) =>
+    `<div class="vsItem" data-id="${n.id}"><span>${n.title}</span><span class="yr">${n.isPerson || n.isFranchise || n.isLocation ? kindOf(n) : (n.releaseYear ?? 'TBA')}</span></div>`).join('');
+  vsResults.classList.add('open');
+  vsResults.querySelectorAll('.vsItem[data-id]').forEach((el) => el.addEventListener('click', () => {
+    const node = state.nodes.find((n) => String(n.id) === el.dataset.id);
+    if (!node) return;
+    vsResults.classList.remove('open');
+    vsInput.value = node.title;
+    flyTo(node);
+  }));
+});
+vsInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { const first = vsResults.querySelector('.vsItem[data-id]'); if (first) first.click(); }
+  if (e.key === 'Escape') vsResults.classList.remove('open');
+});
+document.addEventListener('click', (e) => {
+  if (!document.getElementById('viewerSearch').contains(e.target)) vsResults.classList.remove('open');
+});
+
+/* ---- modal ---- */
+const overlay = document.getElementById('modalOverlay');
+let modalNode = null;
+function openModal(node) {
+  modalNode = node;
+  const tier = TIER_META[node.node_type];
+  const p = document.getElementById('modalPoster');
+  p.classList.toggle('has', !!node.posterUrlLarge);
+  if (node.posterUrlLarge) p.src = node.posterUrlLarge;
+  p.alt = node.title + ' poster';
+
+  document.getElementById('modalTier').textContent = tier.label;
+  document.getElementById('modalTier').style.color = tier.color;
+  const isP = !!node.isPerson || !!node.isFranchise || !!node.isLocation || !!node.isTopic || !!node.isBook;
+  document.querySelector('#modalBody dl').style.display = isP ? 'none' : '';
+  document.getElementById('costBox').style.display = isP ? 'none' : '';
+  const imdbBtn = document.getElementById('mImdb');
+  imdbBtn.style.display = isP && node.imdb ? 'inline-block' : 'none';
+  if (isP && node.imdb) imdbBtn.href = `https://www.imdb.com/name/${node.imdb}/`;
+  if (isP) {
+    const tm = node.isBook ? TIER_META.book_hub : node.isTopic ? TIER_META.topic_hub : node.isLocation ? TIER_META.location_hub : node.isFranchise ? TIER_META.franchise_hub : TIER_META.person;
+    document.getElementById('modalTier').textContent = tm.label.toUpperCase();
+    document.getElementById('modalTier').style.color = tm.color;
+    document.getElementById('modalTitle').innerHTML = `${node.title} <span>${(node.isFranchise || node.isLocation || node.isTopic || node.isBook) ? '' : (_roleWord(node.personReason)) + ' · '}${node.degree} film${node.degree === 1 ? '' : 's'} in this graph</span>`;
+    document.getElementById('modalOverview').textContent = node.overview;
+    const posterEl = document.getElementById('modalPoster');
+    if (node.posterUrl) { posterEl.src = node.posterUrl; posterEl.classList.add('has'); }
+    else posterEl.classList.remove('has');
+    document.getElementById('modalRemove').textContent = node.isBook ? 'Remove book from graph' : node.isTopic ? 'Remove topic from graph' : node.isLocation ? 'Remove location from graph' : node.isFranchise ? 'Remove franchise from graph' : 'Remove person from graph';
+    modalNode = node;
+    overlay.classList.add('open');
+    return;
+  }
+  document.getElementById('modalRemove').textContent = 'Remove from graph';
+  document.getElementById('modalTitle').innerHTML = `${node.title} <span>${[
+    node.releaseYear,
+    node.director ? 'dir. ' + node.director : null,
+    node.countries?.length ? node.countries.join('/') : null,
+  ].filter(Boolean).join(' · ')}</span>`;
+  document.getElementById('modalOverview').textContent = node.overview;
+  document.getElementById('mBudget').textContent = node.budget ? formatCurrency(node.budget) : 'Not reported';
+  document.getElementById('mInflated').textContent = node.inflatedBudget ? formatCurrency(node.inflatedBudget) : '—';
+  document.getElementById('mScores').textContent = `${node.voteAverage.toFixed(1)} / ${node.popularity.toFixed(0)}`;
+  document.getElementById('mGraph').textContent = `${node.degree} edges · ${node.anchorConnections} anchor link${node.anchorConnections === 1 ? '' : 's'}`;
+  document.getElementById('mCast').textContent = node.topCast?.length ? node.topCast.join(', ') : '—';
+  const starMult = node.vodCost.breakdown?.star;
+  document.getElementById('mStar').textContent = node.starPower
+    ? `${node.starPower.toFixed(1)}${starMult ? ` → ×${starMult}` : ''}`
+    : '—';
+  document.getElementById('mCost').textContent = node.vodCost.formatted;
+  const b = node.vodCost.breakdown;
+  const formulaEl = document.getElementById('mFormula');
+  if (node.vodCost.mode === 'theatrical') {
+    formulaEl.textContent = node.vodCost.note;
+  } else if (node.vodCost.mode === 'anchor') {
+    formulaEl.textContent =
+      `Post-theatrical license: ${node.budget ? '2.5% of ' + formatCurrency(node.budget) + ' budget' : formatCurrency(750000) + ' baseline (budget unreported)'} × ${b.buzz} buzz × ${b.star} star`;
+  } else {
+    formulaEl.textContent =
+      `${formatCurrency(b.base)} base × ${b.agePenalty} age × ${b.quality} quality × ${b.buzz} buzz × ${b.star} star` +
+      (b.anchorConnections > 0 ? ` + ${formatCurrency(b.bonus)} anchor-adjacency bonus` : '');
+  }
+  overlay.classList.add('open');
+}
+
+overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('open'); });
+document.getElementById('modalClose').addEventListener('click', () => overlay.classList.remove('open'));
+document.getElementById('modalRemove').addEventListener('click', () => {
+  if (modalNode?.isBook) {
+    const id = modalNode.id;
+    edits.books = (edits.books || []).filter((b) => ('book_' + (b.bookId || b.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'))) !== id);
+    if (!edits.removedBooks) edits.removedBooks = [];
+    if (!edits.removedBooks.includes(id)) edits.removedBooks.push(id);
+    state.nodes = state.nodes.filter((n) => n.id !== id);
+    state.links = state.links.filter((l) => linkEnd(l.source) !== id && linkEnd(l.target) !== id);
+    saveEdits(edits); overlay.classList.remove('open'); refreshGraph();
+    editorMsg(`Removed ${modalNode.title} book hub.`);
+    return;
+  }
+  if (modalNode?.isTopic) {
+    const id = modalNode.id;
+    edits.topics = (edits.topics || []).filter((t) => ('topic_' + (t.topicId || t.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'))) !== id);
+    if (!edits.removedTopics) edits.removedTopics = [];
+    if (!edits.removedTopics.includes(id)) edits.removedTopics.push(id);
+    state.nodes = state.nodes.filter((n) => n.id !== id);
+    state.links = state.links.filter((l) => linkEnd(l.source) !== id && linkEnd(l.target) !== id);
+    saveEdits(edits); overlay.classList.remove('open'); refreshGraph();
+    editorMsg(`Removed ${modalNode.title} topic hub.`);
+    return;
+  }
+  if (modalNode?.isLocation) {
+    const id = modalNode.id;
+    edits.locations = (edits.locations || []).filter((l) => ('loc_' + (l.locId || l.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'))) !== id);
+    if (!edits.removedLocations) edits.removedLocations = [];
+    if (!edits.removedLocations.includes(id)) edits.removedLocations.push(id);
+    state.nodes = state.nodes.filter((n) => n.id !== id);
+    state.links = state.links.filter((l) => linkEnd(l.source) !== id && linkEnd(l.target) !== id);
+    saveEdits(edits); overlay.classList.remove('open'); refreshGraph();
+    editorMsg(`Removed ${modalNode.title} location hub.`);
+    return;
+  }
+  if (modalNode?.isFranchise) {
+    const id = modalNode.id;
+    edits.franchises = (edits.franchises || []).filter((f) => 'c' + f.cid !== id);
+    if (!edits.removedFranchises) edits.removedFranchises = [];
+    if (!edits.removedFranchises.includes(id)) edits.removedFranchises.push(id);
+    state.nodes = state.nodes.filter((n) => n.id !== id);
+    state.links = state.links.filter((l) => linkEnd(l.source) !== id && linkEnd(l.target) !== id);
+    saveEdits(edits);
+    overlay.classList.remove('open');
+    refreshGraph();
+    editorMsg(`Removed ${modalNode.title} franchise hub.`);
+    return;
+  }
+  if (modalNode?.isPerson) {
+    const id = modalNode.id;
+    edits.people = (edits.people || []).filter((p) => 'p' + p.pid !== id);
+    if (!edits.removedPeople) edits.removedPeople = [];
+    if (!edits.removedPeople.includes(id)) edits.removedPeople.push(id);
+    state.nodes = state.nodes.filter((n) => n.id !== id);
+    state.links = state.links.filter((l) => linkEnd(l.source) !== id && linkEnd(l.target) !== id);
+    saveEdits(edits);
+    overlay.classList.remove('open');
+    refreshGraph();
+    editorMsg(`Removed ${modalNode.title} and their links.`);
+    return;
+  }
+  if (!modalNode || !editorAuthed()) return;
+  const id = modalNode.id;
+  edits.removed.push(id);
+  edits.added = edits.added.filter((a) => a.tmdb_id !== id);
+  edits.links = edits.links.filter(([a, b]) => a !== id && b !== id);
+  saveEdits(edits);
+  state.nodes = state.nodes.filter((n) => n.id !== id);
+  state.links = state.links.filter((l) => linkEnd(l.source) !== id && linkEnd(l.target) !== id);
+  overlay.classList.remove('open');
+  editorMsg(`Removed ${modalNode.title} from the graph.`);
+  refreshGraph();
+});
+
+/* ---- about box ---- */
+const aboutOverlay = document.getElementById('aboutOverlay');
+document.getElementById('aboutBtn').addEventListener('click', () => aboutOverlay.classList.add('open'));
+{
+  const kov = document.getElementById('kbdOverlay');
+  document.getElementById('kbdBtn').addEventListener('click', () => kov.classList.add('open'));
+  document.getElementById('kbdClose').addEventListener('click', () => kov.classList.remove('open'));
+  kov.addEventListener('click', (e) => { if (e.target === kov) kov.classList.remove('open'); });
+}
+document.getElementById('aboutClose').addEventListener('click', () => aboutOverlay.classList.remove('open'));
+aboutOverlay.addEventListener('click', (e) => { if (e.target === aboutOverlay) aboutOverlay.classList.remove('open'); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { overlay.classList.remove('open'); aboutOverlay.classList.remove('open'); }
+});
+
+/* ---- legend ---- */
+const hiddenTiers = new Set();
+document.getElementById('legendList').innerHTML = Object.entries(TIER_META)
+  .filter(([k]) => k !== 'tier_2_b_movie')
+  .map(([k, t]) => `<li class="tierToggle" data-tier="${k}" title="Click to show/hide this tier"><span class="swatch" style="border-color:${t.color};background:${t.color}22"></span>${t.label}<span class="tierCount" data-tiercount="${k}"></span></li>`)
+  .join('');
+document.getElementById('legendList').addEventListener('click', (e) => {
+  const li = e.target.closest('.tierToggle');
+  if (!li) return;
+  const k = li.dataset.tier;
+  if (hiddenTiers.has(k)) hiddenTiers.delete(k);
+  else hiddenTiers.add(k);
+  li.classList.toggle('off', hiddenTiers.has(k));
+  document.getElementById('edgeReset').style.display = (hiddenTiers.size || hiddenReasons.size) ? 'block' : 'none';
+  if (Graph) {
+    Graph.nodeVisibility((n) => !hiddenTiers.has(n.node_type));
+    Graph.linkVisibility((l) => linkShown(l));
+    if (Graph.refresh) Graph.refresh();
+  }
+});
+const _legendPref = localStorage.getItem('mbf_legend_collapsed');
+if (window.innerWidth > 768 && (_legendPref === '1' || (_legendPref === null && window.innerHeight < 760))) {
+  // explicit choice wins; otherwise short screens (small laptops) start collapsed
+  document.body.classList.add('legend-collapsed');
+}
+document.getElementById('legendMin').addEventListener('click', () => {
+  document.body.classList.add('legend-collapsed');
+  localStorage.setItem('mbf_legend_collapsed', '1');
+});
+document.getElementById('legendToggle').addEventListener('click', (e) => {
+  if (window.innerWidth > 768) {
+    document.body.classList.remove('legend-collapsed');
+    localStorage.setItem('mbf_legend_collapsed', '0');
+    return;
+  }
+  document.getElementById('legend').classList.toggle('open');
+  e.target.classList.toggle('on');
+});
+document.getElementById('legendEdges').innerHTML = Object.entries(REASON_META)
+  .filter(([, r]) => !r._hidden)
+  .map(([k, r]) => `<li class="edgeToggle" data-reason="${k}" title="Click to show/hide these links"><span style="display:inline-block;width:14px;height:2px;background:${r.color};border-radius:1px"></span>${r.label}<span class="edgeCount" data-count="${k}"></span></li>`)
+  .join('');
+document.getElementById('edgeReset').addEventListener('click', () => {
+  hiddenReasons.clear(); hiddenTiers.clear();
+  document.querySelectorAll('.edgeToggle.off, .tierToggle.off').forEach((el) => el.classList.remove('off'));
+  document.getElementById('edgeReset').style.display = 'none';
+  if (Graph) {
+    Graph.nodeVisibility((n) => !hiddenTiers.has(n.node_type));
+    Graph.linkVisibility((l) => linkShown(l));
+    if (Graph.refresh) Graph.refresh();
+  }
+});
+document.getElementById('legendEdges').addEventListener('click', (e) => {
+  const li = e.target.closest('.edgeToggle');
+  if (!li) return;
+  const k = li.dataset.reason;
+  if (hiddenReasons.has(k)) hiddenReasons.delete(k);
+  else hiddenReasons.add(k);
+  document.getElementById('edgeReset').style.display = hiddenReasons.size ? 'block' : 'none';
+  li.classList.toggle('off', hiddenReasons.has(k));
+  if (Graph) {
+    Graph.linkVisibility((l) => linkShown(l));
+    // force-graph caches the canvas; nudge it to redraw immediately
+    if (Graph.refresh) Graph.refresh();
+    else { const w = Graph.width(); Graph.width(w); } // fallback repaint
+  }
+});
+
+/* ---- editor auth + panel ---- */
+const editorAuthed = () => sessionStorage.getItem('mbf_editor_auth') === '1';
+function applyAdState(isEditor) {
+  // Auto ads place units across the page; for editors we ask AdSense to
+  // suppress them so the curation view stays clean. Viewers see ads.
+  try {
+    (window.adsbygoogle = window.adsbygoogle || []).push({
+      google_ad_client: 'ca-pub-3963618786590448',
+      enable_page_level_ads: !isEditor,
+    });
+  } catch (e) { /* adsbygoogle unavailable (offline/preview) — ignore */ }
+  document.body.classList.toggle('editor-hide-ads', isEditor);
+}
+function setAuthed(v) {
+  if (v) sessionStorage.setItem('mbf_editor_auth', '1');
+  else sessionStorage.removeItem('mbf_editor_auth');
+  document.body.classList.toggle('editor-authed', v);
+  applyAdState(v);
+  updateEdgeCounts();
+}
+setAuthed(editorAuthed()); // restore session
+
+const editorEl = document.getElementById('editor');
+const editorToggle = document.getElementById('editorToggle');
+editorToggle.addEventListener('click', () => {
+  editorEl.classList.toggle('open');
+  editorToggle.classList.toggle('on');
+});
+
+function editorMsg(text, isErr = false) {
+  const el = document.getElementById('editorMsg');
+  el.textContent = text;
+  el.className = isErr ? 'err' : '';
+}
+
+document.getElementById('edLogin').addEventListener('click', () => {
+  const u = document.getElementById('edUser').value.trim();
+  const p = document.getElementById('edPass').value;
+  if (btoa(u) === ED_U && btoa(p) === ED_P) {
+    sessionStorage.setItem('mbf_editor_token', p);
+    setAuthed(true);
+    editorMsg(`Welcome back, ${u}. The room is yours.`);
+    document.getElementById('edPass').value = '';
+  } else {
+    editorMsg('Wrong credentials.', true);
+  }
+});
+document.getElementById('edPass').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('edLogin').click();
+});
+document.getElementById('edLogout').addEventListener('click', () => {
+  setAuthed(false);
+  linkMode = unlinkMode = false;
+  document.getElementById('edLinkMode').textContent = 'Link mode: off';
+  document.getElementById('edUnlinkMode').textContent = 'Unlink mode: off';
+  document.getElementById('edLinkMode').classList.remove('on');
+  document.getElementById('edUnlinkMode').classList.remove('on');
+  editorMsg('Signed out.');
+});
+
+let selectedResult = null;
+document.getElementById('edSearch').addEventListener('click', async () => {
+  const q = document.getElementById('edQuery').value.trim();
+  const y = document.getElementById('edYear').value.trim();
+  if (!q) { editorMsg('Type a title first.', true); return; }
+  editorMsg('Searching…');
+  const results = await searchMovies(q, y ? +y : undefined);
+  selectedResult = null;
+  const box = document.getElementById('searchResults');
+  if (!results.length) { box.innerHTML = ''; editorMsg('No TMDB results.', true); return; }
+  box.innerHTML = results.map((r, i) => `
+    <div class="sr" data-i="${i}">
+      <img src="${r.poster_path ? IMG + '/w92' + r.poster_path : ''}" alt="" onerror="this.style.visibility='hidden'"/>
+      <div><div class="ti">${r.title}</div><div class="yr">${r.release_date ? r.release_date.slice(0, 4) : 'TBA'} · ★${(r.popularity || 0).toFixed(0)}</div></div>
+    </div>`).join('');
+  editorMsg(`${results.length} result${results.length === 1 ? '' : 's'} — pick one.`);
+  box.querySelectorAll('.sr').forEach((el) => el.addEventListener('click', () => {
+    box.querySelectorAll('.sr').forEach((x) => x.classList.remove('sel'));
+    el.classList.add('sel');
+    selectedResult = results[+el.dataset.i];
+    editorMsg(`Selected: ${selectedResult.title}. Choose a tier and add.`);
+  }));
+});
+document.getElementById('edQuery').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('edSearch').click();
+});
+
+document.getElementById('edAdd').addEventListener('click', async () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  if (!selectedResult) { editorMsg('Search and select a film first.', true); return; }
+  const id = selectedResult.id;
+  if (state.nodes.some((n) => n.id === id)) { editorMsg('That film is already in the graph.', true); return; }
+  const tier = document.getElementById('edTier').value;
+  editorMsg('Fetching details…');
+  const meta = await fetchMovieFull(id).catch(() => null);
+  if (!meta) { editorMsg('Could not fetch that film.', true); return; }
+  state.nodes.push(makeNode(meta, tier));
+  edits.removed = edits.removed.filter((r) => r !== id);
+  edits.added.push({ tmdb_id: id, node_type: tier });
+  saveEdits(edits);
+  refreshGraph();
+  editorMsg(`Added ${meta.title}. Tip: turn on link mode to weave it in.`);
+});
+
+document.getElementById('edLinkMode').addEventListener('click', (e) => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  linkMode = !linkMode;
+  if (linkMode && unlinkMode) { unlinkMode = false; const u = document.getElementById('edUnlinkMode'); u.textContent = 'Unlink mode: off'; u.classList.remove('on'); }
+  linkFirst = null;
+  e.target.textContent = `Link mode: ${linkMode ? 'ON' : 'off'}`;
+  e.target.classList.toggle('on', linkMode);
+  editorMsg(linkMode ? 'Link mode on — click two nodes to connect them.' : 'Link mode off.');
+});
+
+document.getElementById('edUnlinkMode').addEventListener('click', (e) => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  unlinkMode = !unlinkMode;
+  if (unlinkMode && linkMode) { linkMode = false; linkFirst = null; const l = document.getElementById('edLinkMode'); l.textContent = 'Link mode: off'; l.classList.remove('on'); }
+  e.target.textContent = `Unlink mode: ${unlinkMode ? 'ON' : 'off'}`;
+  e.target.classList.toggle('on', unlinkMode);
+  editorMsg(unlinkMode ? 'Unlink mode on — click an edge to cut it.' : 'Unlink mode off.');
+});
+
+/* ── Link by person: search TMDB person → intersect credits with the graph →
+      clique the matches with the selected reason. ── */
+async function personSearch() {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  const reason = document.getElementById('edLinkReason').value;
+  if (!['director', 'screenwriter', 'producer', 'cinematographer', 'composer', 'cast', 'producer_writer'].includes(reason)) {
+    editorMsg('Pick a crew/cast role (director, screenwriter, producer, cinematographer, composer, or cast) first.', true); return;
+  }
+  const name = document.getElementById('edPersonName').value.trim();
+  if (!name) { editorMsg('Type a person\'s name.', true); return; }
+  const box = document.getElementById('edPersonResults');
+  box.innerHTML = '<div class="hint">Searching…</div>';
+  const res = await tmdbRequest('/search/person', { query: name, language: 'en-US' });
+  if (!res.ok) { box.innerHTML = ''; editorMsg('Person search failed.', true); return; }
+  const people = ((await res.json()).results || []).slice(0, 3);
+  if (!people.length) { box.innerHTML = ''; editorMsg(`No person found for "${name}".`, true); return; }
+  box.innerHTML = people.map((p) =>
+    `<button class="pbtn" data-pid="${p.id}">${p.name}${p.known_for_department ? ' · ' + p.known_for_department : ''}</button>`).join('');
+  box.querySelectorAll('.pbtn').forEach((b) => b.addEventListener('click', () => personCredits(+b.dataset.pid, b.textContent, reason)));
+}
+
+async function personCredits(pid, pname, reason) {
+  const box = document.getElementById('edPersonResults');
+  box.innerHTML = '<div class="hint">Fetching filmography…</div>';
+  const res = await tmdbRequest(`/person/${pid}/movie_credits`, { language: 'en-US' });
+  if (!res.ok) { box.innerHTML = ''; editorMsg('Could not fetch credits.', true); return; }
+  const raw = await res.json();
+  let creditIds;
+  const JOBS = {
+    director: ['Director'],
+    screenwriter: ['Screenplay', 'Writer', 'Story', 'Author'],
+    producer: ['Producer', 'Executive Producer', 'Co-Producer'],
+    cinematographer: ['Director of Photography', 'Cinematography'],
+    composer: ['Original Music Composer', 'Music', 'Composer'],
+    producer_writer: ['Producer', 'Executive Producer', 'Screenplay', 'Writer', 'Story'],
+  };
+  if (JOBS[reason]) creditIds = (raw.crew || []).filter((c) => JOBS[reason].includes(c.job)).map((c) => c.id);
+  else creditIds = (raw.cast || []).map((c) => c.id);
+  const inGraph = new Set(creditIds);
+  const matches = state.nodes.filter((n) => inGraph.has(n.id));
+  if (matches.length < 2) {
+    box.innerHTML = '';
+    editorMsg(`${pname.split('·')[0].trim()}: only ${matches.length} of their films is in the graph — need 2+ to link.`, true);
+    return;
+  }
+  const cleanName = pname.split('·')[0].trim();
+  const rowHtml = (n) => `<label class="prow"><input type="checkbox" checked data-mid="${n.id}"/>${n.title} (${n.releaseYear ?? '?'})</label>`;
+  box.innerHTML = matches.map(rowHtml).join('') +
+    `<div class="prow" style="margin-top:6px">
+       <input id="edPersonExtra" type="text" placeholder="add another film from the graph…" style="flex:1"/>
+       <button class="pbtn" id="edPersonExtraBtn" style="width:auto;margin:0;padding:5px 9px">+</button>
+     </div>
+     <button class="pbtn" id="edPersonNode" style="border-color:var(--amber);color:var(--amber)">★ Add ${cleanName} as a connector node → ${matches.length} films</button>
+     <button class="pbtn" id="edPersonLink">Or: clique-link the films directly (no person node)</button>`;
+
+  // 3. add/remove films after the search: uncheck to drop, or add any graph film
+  document.getElementById('edPersonExtraBtn').addEventListener('click', () => {
+    const q = document.getElementById('edPersonExtra').value.trim().toLowerCase();
+    if (!q) return;
+    const hit = state.nodes.find((n) => !n.isPerson && n.title.toLowerCase().includes(q) &&
+      ![...box.querySelectorAll('input[data-mid]')].some((i) => +i.dataset.mid === n.id));
+    if (!hit) { editorMsg('No graph film matches that (or it is already listed).', true); return; }
+    const div = document.createElement('div');
+    div.innerHTML = rowHtml(hit);
+    box.insertBefore(div.firstChild, box.querySelector('.prow:has(#edPersonExtra)') || box.firstChild);
+    document.getElementById('edPersonExtra').value = '';
+  });
+
+  const selected = () => [...box.querySelectorAll('input[data-mid]:checked')].map((i) => +i.dataset.mid);
+
+  document.getElementById('edPersonNode').addEventListener('click', async () => {
+    const films = selected();
+    if (films.length < 1) { editorMsg('Pick at least one film.', true); return; }
+    editorMsg('Fetching person profile…');
+    try {
+      const entry = { pid, name: cleanName, reason, films };
+      await addPersonNode(entry);
+      if (!edits.people) edits.people = [];
+      const prev = edits.people.find((p) => p.pid === pid && p.reason === reason);
+      if (prev) prev.films = [...new Set([...prev.films, ...films])];
+      else edits.people.push(entry);
+      edits.removedPeople = (edits.removedPeople || []).filter((x) => x !== 'p' + pid);
+      saveEdits(edits);
+      refreshGraph();
+      box.innerHTML = '';
+      document.getElementById('edPersonName').value = '';
+      editorMsg(`✓ ${cleanName} added as a connector — ${films.length} films now route through them.`);
+    } catch (e) { editorMsg('Could not add person: ' + e.message, true); }
+  });
+
+  document.getElementById('edPersonLink').addEventListener('click', () => {
+    const idsSel = selected();
+    if (idsSel.length < 2) { editorMsg('Pick at least two films.', true); return; }
+    let made = 0;
+    for (let i = 0; i < idsSel.length; i++) for (let j = i + 1; j < idsSel.length; j++) {
+      const a = idsSel[i], b = idsSel[j];
+      if (hasLink(a, b)) { setLinkReason(a, b, reason); continue; }
+      const k = linkKey(a, b);
+      edits.removedLinks = edits.removedLinks.filter((t) => linkKey(t[0], t[1]) !== k);
+      state.links.push({ source: a, target: b, reason });
+      edits.links.push([a, b, reason]);
+      made++;
+    }
+    saveEdits(edits);
+    refreshGraph();
+    box.innerHTML = '';
+    document.getElementById('edPersonName').value = '';
+    editorMsg(`✓ ${cleanName}: ${made} new ${REASON_META[reason].label} link${made === 1 ? '' : 's'} (existing recolored).`);
+  });
+}
+document.getElementById('edPersonSearch').addEventListener('click', personSearch);
+document.getElementById('edPersonName').addEventListener('keydown', (e) => { if (e.key === 'Enter') personSearch(); });
+
+pathMode = false;
+{
+  const _tip = document.getElementById('vsModeTip'), _btn = document.getElementById('vsModeBtn');
+  _btn.addEventListener('mouseenter', () => _tip.classList.add('show'));
+  _btn.addEventListener('mouseleave', () => _tip.classList.remove('show'));
+}
+document.getElementById('vsModeBtn').addEventListener('click', (e) => {
+  pathMode = !pathMode;
+  const box = document.getElementById('vsPathBox');
+  const btn = document.getElementById('vsModeBtn');
+  box.classList.toggle('open', pathMode);
+  btn.classList.toggle('on', pathMode);
+  document.getElementById('vsInput').placeholder = pathMode ? 'First entity…' : 'Find a film in the network…';
+  if (!pathMode) clearPath();
+});
+document.getElementById('vsPathGo').addEventListener('click', runPathfind);
+document.getElementById('vsPathClear').addEventListener('click', () => {
+  clearPath();
+  document.getElementById('vsPathMsg').innerHTML = '';
+  document.getElementById('vsPathB').value = '';
+});
+document.getElementById('vsPathB').addEventListener('keydown', (e) => { if (e.key === 'Enter') runPathfind(); });
+
+document.getElementById('edPush').addEventListener('click', pushNow);
+document.getElementById('edPull').addEventListener('click', pullNow);
+document.getElementById('edCopyCode').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  copySyncCode();
+});
+document.getElementById('edPasteCode').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  pasteSyncCode();
+});
+
+document.getElementById('edImport').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  document.getElementById('edImportFile').click();
+});
+document.getElementById('edImportFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const movies = data.movies;
+      if (!Array.isArray(movies) || !movies.length) throw new Error('no movies array');
+      const valid = movies.every((m) => (m.tmdb_id || m.query) && m.node_type);
+      if (!valid) throw new Error('entries need tmdb_id (or query) + node_type');
+      localStorage.setItem(SEED_OVERRIDE_KEY, JSON.stringify(data));
+      editorMsg(`✓ Imported ${movies.length} films as the dataset. Reloading…`);
+      setTimeout(() => location.reload(), 700);
+    } catch (err) {
+      editorMsg('Import failed: ' + err.message, true);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+document.getElementById('edRevertSeed').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  if (!confirm('Discard the imported dataset and return to the built-in seed?')) return;
+  localStorage.removeItem(SEED_OVERRIDE_KEY);
+  location.reload();
+});
+// show the revert button only when an imported dataset is active
+if (localStorage.getItem('mbf_seed_override')) {
+  document.getElementById('edRevertSeed').style.display = '';
+}
+
+document.getElementById('edStripFilmLinks').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  const personIds = new Set(state.nodes.filter((n) => n.isPerson || n.isFranchise || n.isLocation || n.isTopic || n.isBook).map((n) => n.id));
+  const direct = state.links.filter((l) => !personIds.has(linkEnd(l.source)) && !personIds.has(linkEnd(l.target)));
+  if (!direct.length) { editorMsg('No film↔film links found — the graph is already pure person-hub.'); return; }
+  if (!confirm(`Remove ${direct.length} direct film↔film links? Person spokes stay. This persists (and syncs on Push).`)) return;
+  const cutKeys = new Set();
+  for (const l of direct) {
+    const a = linkEnd(l.source), b = linkEnd(l.target);
+    const k = linkKey(a, b);
+    if (cutKeys.has(k)) continue;
+    cutKeys.add(k);
+    if (!edits.removedLinks.some(([x, y]) => linkKey(x, y) === k)) edits.removedLinks.push([a, b]);
+    edits.links = edits.links.filter(([x, y]) => linkKey(x, y) !== k);
+    delete edits.reasonOverrides[k];
+  }
+  state.links = state.links.filter((l) => personIds.has(linkEnd(l.source)) || personIds.has(linkEnd(l.target)));
+  saveEdits(edits);
+  refreshGraph();
+  editorMsg(`✓ Stripped ${cutKeys.size} film↔film links — every connection now routes through a person.`);
+});
+
+document.getElementById('edExport').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  exportSeed();
+  editorMsg('Seed JSON downloaded.');
+});
+
+
+document.getElementById('edReset').addEventListener('click', () => {
+  if (!editorAuthed()) { editorMsg('Sign in first.', true); return; }
+  if (!confirm('Discard all editor additions, links, cuts and removals?' + (syncAvailable ? ' This clears the shared cloud copy for ALL devices and visitors.' : ''))) return;
+  edits = { added: [], links: [], removed: [], removedLinks: [], reasonOverrides: {}, people: [], removedPeople: [], franchises: [], removedFranchises: [], locations: [], removedLocations: [], topics: [], removedTopics: [], books: [], removedBooks: [] };
+  localStorage.setItem(EDITS_KEY, JSON.stringify(edits));
+  if (syncAvailable && editorAuthed()) {
+    fetch(SYNC_URL, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-editor-token': sessionStorage.getItem('mbf_editor_token') || '' },
+      body: JSON.stringify(edits),
+    }).finally(() => location.reload());
+  } else location.reload();
+});
+
+/* ---- portable sync code: base64(edits), no backend required ---- */
+function encodeEdits() {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(edits))));
+}
+function decodeEdits(code) {
+  const obj = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+  const base = { added: [], links: [], removed: [], removedLinks: [], reasonOverrides: {}, people: [], removedPeople: [], franchises: [], removedFranchises: [], locations: [], removedLocations: [], topics: [], removedTopics: [], books: [], removedBooks: [] };
+  return { ...base, ...obj };
+}
+async function copySyncCode() {
+  const code = encodeEdits();
+  try { await navigator.clipboard.writeText(code); editorMsg('✓ Sync code copied. Paste it into the other device.'); }
+  catch {
+    // clipboard blocked (non-https / permissions) → show it to copy by hand
+    prompt('Copy this sync code, then paste it on your other device:', code);
+  }
+}
+function pasteSyncCode() {
+  const code = prompt('Paste the sync code from your other device:');
+  if (!code) return;
+  try {
+    edits = decodeEdits(code);
+    localStorage.setItem(EDITS_KEY, JSON.stringify(edits));
+    if (syncAvailable && editorAuthed()) pushRemoteEdits(); // also seed the cloud if we can
+    editorMsg('✓ Sync code applied. Reloading…');
+    setTimeout(() => location.reload(), 700);
+  } catch { editorMsg('That sync code was not valid.', true); }
+}
+
+/* ---- key gate + boot ---- */
+const gate = document.getElementById('gate');
+const statusEl = document.getElementById('status');
+let _loadPct = 0;
+function setLoad(done, total, text, sub) {
+  const pctEl = document.getElementById('statusPct');
+  const fillEl = document.getElementById('filmFill');
+  const txtEl = document.getElementById('statusText');
+  const subEl = document.getElementById('statusSub');
+  if (done != null && total) {
+    _loadPct = Math.min(100, Math.round((done / total) * 100));
+  }
+  if (pctEl) pctEl.textContent = _loadPct + '%';
+  if (fillEl) fillEl.style.width = _loadPct + '%';
+  if (txtEl && text) txtEl.textContent = text + '…';
+  if (subEl && sub != null) subEl.textContent = sub;
+}
+const keyErr = document.getElementById('keyErr');
+const STORAGE_KEY = 'tmdb_api_key';
+
+async function boot(key) {
+  API_KEY = key.trim();
+  gate.classList.remove('open');
+  statusEl.style.display = 'flex';
+  try {
+    setLoad(null, null, 'Checking for shared curation', 'syncing editor edits');
+    const remote = await loadRemoteEdits();
+    if (remote) {
+      const base = { added: [], links: [], removed: [], removedLinks: [], reasonOverrides: {}, people: [], removedPeople: [], franchises: [], removedFranchises: [], locations: [], removedLocations: [], topics: [], removedTopics: [], books: [], removedBooks: [] };
+      edits = { ...base, ...remote };
+      localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); // offline cache
+    }
+    updateSyncStatus();
+    await buildBaseGraph((done, total) => {
+      setLoad(done, total, 'Resolving titles from TMDB', `${done} of ${total} entries mapped`);
+    });
+    const psp = window.__pendingSeedPeople;
+    if (psp && psp.list.length) {
+      setLoad(null, null, 'Adding connector people', `${psp.list.length} directors, actors & crew`);
+      for (const pers of psp.list) {
+        try { await addPersonNode(pers, psp.refMap); }
+        catch (e) { console.warn('[person] seed person failed:', pers.name, e.message); }
+      }
+    }
+    const sfr = (activeSeed().franchises || []);
+    if (sfr.length) {
+      setLoad(null, null, 'Adding franchise hubs', `${sfr.length} collections`);
+      for (const fr of sfr) {
+        try { await addFranchiseNode(fr, window.__pendingSeedPeople?.refMap); }
+        catch (e) { console.warn('[franchise] failed:', fr.name, e.message); }
+      }
+    }
+    const sloc = (activeSeed().locations || []);
+    if (sloc.length) {
+      setLoad(null, null, 'Placing location hubs', `${sloc.length} settings`);
+      for (const lc of sloc) {
+        try { await addLocationNode(lc, window.__pendingSeedPeople?.refMap); }
+        catch (e) { console.warn('[location] failed:', lc.name, e.message); }
+      }
+    }
+    const stop = (activeSeed().topics || []);
+    if (stop.length) {
+      setLoad(null, null, 'Placing topic hubs', `${stop.length} genres`);
+      for (const tp of stop) {
+        try { await addTopicNode(tp, window.__pendingSeedPeople?.refMap); }
+        catch (e) { console.warn('[topic] failed:', tp.name, e.message); }
+      }
+    }
+    const sbook = (activeSeed().books || []);
+    if (sbook.length) {
+      setLoad(null, null, 'Shelving film books', `${sbook.length} books`);
+      for (const bk of sbook) {
+        try { await addBookNode(bk, window.__pendingSeedPeople?.refMap); }
+        catch (e) { console.warn('[book] failed:', bk.name, e.message); }
+      }
+    }
+    setLoad(99, 100, 'Applying editor curation', 'almost there');
+    await applyEdits();
+    recomputeDerived();
+    statusEl.style.display = 'none';
+    startGraph();
+  } catch (err) {
+    statusEl.style.display = 'none';
+    gate.classList.add('open');
+    if (err.message === 'AUTH') {
+      keyErr.textContent = 'TMDB rejected that key (401). Double-check and try again.';
+      localStorage.removeItem(STORAGE_KEY);   // only wipe the key when the key is the problem
+    } else {
+      keyErr.textContent = `Something broke while building the graph: ${err.message}`;
+    }
+    keyErr.style.display = 'block';
+  }
+}
+
+document.getElementById('keyGo').addEventListener('click', () => {
+  const k = document.getElementById('keyInput').value.trim();
+  if (!k) { keyErr.textContent = 'Paste a key first.'; keyErr.style.display = 'block'; return; }
+  localStorage.setItem(STORAGE_KEY, k);
+  boot(k);
+});
+document.getElementById('keyInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('keyGo').click();
+});
+
+// ── Visitor sign-in gate: collect name + email before anything loads ──
+const VISITOR_KEY = 'mbf_visitor_v1';
+// PASTE YOUR GOOGLE APPS SCRIPT WEB-APP URL BELOW (see setup instructions):
+const VISITOR_LOG_URL = 'https://script.google.com/macros/s/AKfycbxSEBfnOpxf2jZhb4Dj08caRgjJjxTGIJIDrHtowrlj8w0T7bBd4-hJsxW_oYHD6Y7v/exec';
+
+function proceedToBoot() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) boot(saved);
+  else if (SHARED_TMDB_KEY) boot(SHARED_TMDB_KEY);
+  else gate.classList.add('open');
+}
+
+function logVisitor(record) {
+  // Fire-and-forget POST to the Apps Script web app. no-cors so it never blocks entry.
+  if (!VISITOR_LOG_URL || VISITOR_LOG_URL.startsWith('PASTE_')) return Promise.resolve();
+  return fetch(VISITOR_LOG_URL, {
+    method: 'POST', mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(record),
+  }).catch(() => {});
+}
+
+(function visitorGateInit() {
+  const vg = document.getElementById('visitorGate');
+  // returning visitor? skip the form.
+  if (localStorage.getItem(VISITOR_KEY)) { proceedToBoot(); return; }
+
+  vg.classList.add('open');
+  const first = document.getElementById('vgFirst');
+  const last = document.getElementById('vgLast');
+  const email = document.getElementById('vgEmail');
+  const err = document.getElementById('vgErr');
+  const btn = document.getElementById('vgSubmit');
+  const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+  async function submit() {
+    const f = first.value.trim(), l = last.value.trim(), e = email.value.trim();
+    if (!f || !l) { err.textContent = 'Please enter your first and last name.'; return; }
+    if (!emailOk(e)) { err.textContent = 'Please enter a valid email address.'; return; }
+    err.textContent = '';
+    btn.disabled = true; btn.textContent = 'Entering…';
+    const record = { surname: f, lastName: l, email: e, timestamp: new Date().toISOString() };
+    try { await logVisitor(record); } catch (_) {}
+    localStorage.setItem(VISITOR_KEY, JSON.stringify({ ...record, at: Date.now() }));
+    vg.classList.remove('open');
+    proceedToBoot();
+  }
+  btn.addEventListener('click', submit);
+  [first, last, email].forEach((el) => el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); }));
+  first.focus();
+})();
+</script>
+</body>
+</html>

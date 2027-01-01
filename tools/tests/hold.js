@@ -1,0 +1,22 @@
+const {chromium,devices}=require('playwright');(async()=>{const b=await chromium.launch();
+const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>localStorage.setItem('mbf_visitor_v1','{}'));await p.route(u=>!u.href.startsWith('http://localhost:8899'),r=>r.abort());
+await p.goto('http://localhost:8899/');await p.waitForSelector('body.ready');await p.waitForTimeout(1800);await p.screenshot({path:'shots/t0.png'});
+const s=await c.newCDPSession(p);const T=(type,...pts)=>s.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
+const go=(name,k,dy=0)=>p.evaluate(([name,k,dy])=>{const n=nodes.find(n=>n.title===name);Object.assign(cam,{x:n.x,y:n.y-dy/k,k});view.touch()},[name,k,dy]);
+const st=()=>p.evaluate(()=>({hover:hover?.title||null,near:near.size,card:getComputedStyle(hoverCard2()).display,modal:document.querySelectorAll('.overlay.open').length,cx:Math.round(cam.x)}));
+await p.evaluate(()=>{window.hoverCard2=()=>document.getElementById('hoverCard')});
+const vp=p.viewportSize(),cx=vp.width/2,cy=vp.height/2;console.log(vp);
+await go('Dune: Part Three',.35);await p.waitForTimeout(300);
+await T('touchStart',[cx,cy]);await p.waitForTimeout(150);for(const d of [2,-2,3,-1])await T('touchMove',[cx+d,cy+d]);await p.waitForTimeout(450);console.log('hold with tremble',await st());await p.screenshot({path:'shots/t1.png'});
+await T('touchEnd');await p.waitForTimeout(150);console.log('after lift   ',await st());
+await T('touchStart',[cx,cy+150]);for(let i=1;i<6;i++)await T('touchMove',[cx+i*10,cy+150]);await T('touchEnd');console.log('after pan    ',await st());
+const e=await p.evaluate(()=>{for(let y=200;y<500;y+=7)for(let x=20;x<300;x+=7)if(!hit(x,y))return [x,y]});await T('touchStart',e);await T('touchEnd');await p.waitForTimeout(100);console.log('tap on empty ',await st());
+await go('Dune: Part Three',.35);await p.waitForTimeout(200);await T('touchStart',[cx,cy]);await T('touchEnd');await p.waitForTimeout(400);console.log('tap on film  ',await st());await p.keyboard.press('Escape');await p.waitForTimeout(200);
+await go('Steven Spielberg',.2,120);await p.waitForTimeout(300);await T('touchStart',[cx,cy+120]);await p.waitForTimeout(500);console.log('person, low  ',await st());await p.screenshot({path:'shots/t2.png'});
+const o=await p.evaluate(()=>{const h=hover;for(let y=150;y<600;y+=5)for(let x=20;x<320;x+=5){const n=hit(x,y);if(n&&n!==h)return [x,y,n.title]}});await T('touchMove',o.slice(0,2));await p.waitForTimeout(80);console.log('slide to',o[2],await st());await T('touchEnd');
+await T('touchStart',e);await T('touchEnd');
+await go('Dune: Part Three',.35);await p.waitForTimeout(200);await T('touchStart',[cx,cy]);await T('touchStart',[cx,cy],[cx+80,cy]);await p.waitForTimeout(500);await T('touchMove',[cx-20,cy],[cx+120,cy]);await T('touchMove',[cx-40,cy],[cx+150,cy]);const k=await p.evaluate(()=>cam.k);await T('touchEnd');console.log('pinch zoom',k>.35,await st());
+await p.goto('http://localhost:8899/');await p.waitForSelector('body.ready');await p.waitForTimeout(1600);console.log('hint again?',await p.evaluate(()=>getComputedStyle(document.getElementById('zHint')).display));
+const d=await b.newPage({viewport:{width:1366,height:768}});await d.addInitScript(()=>localStorage.setItem('mbf_visitor_v1','{}'));await d.route(u=>!u.href.startsWith('http://localhost:8899'),r=>r.abort());await d.goto('http://localhost:8899/');await d.waitForSelector('body.ready');await d.waitForTimeout(900);await d.evaluate(()=>{const n=nodes.find(n=>n.title==='Dune: Part Three');Object.assign(cam,{x:n.x,y:n.y,k:.3});view.touch()});await d.waitForTimeout(200);await d.mouse.move(600,300);await d.mouse.move(683,384);await d.waitForTimeout(100);const q=()=>d.evaluate(()=>[hover?.title||null,document.getElementById('hoverCard').getBoundingClientRect().top,document.querySelectorAll('.overlay.open').length]);console.log('mouse hover',await q());await d.mouse.down();await d.waitForTimeout(600);await d.mouse.up();await d.waitForTimeout(300);console.log('mouse click',await q());
+await b.close()})()

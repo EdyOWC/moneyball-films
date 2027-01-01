@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MoneyBall Films</title>
+<meta name="description" content="An interactive galaxy of 1,600+ films showing how affordable catalogue titles can ride the hype of the year's blockbusters." />
+<meta name="theme-color" content="#080c14" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080c14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Cg fill='%23f59e0b'%3E%3Ccircle cx='16' cy='10.5' r='1.8'/%3E%3Ccircle cx='21' cy='14' r='1.8'/%3E%3Ccircle cx='19' cy='20' r='1.8'/%3E%3Ccircle cx='13' cy='20' r='1.8'/%3E%3Ccircle cx='11' cy='14' r='1.8'/%3E%3C/g%3E%3C/svg%3E" />
+<script>const FILES={"graph": "/data/graph.40b1640f01.json", "details": "/data/details.a8f57bdbd7.json", "atlas": "/data/atlas.4d894957fe.webp", "editor": "/data/editor.1ae0336a56.js"};const GRAPH=fetch(FILES.graph);</script>
+<link rel="preload" as="image" href="/data/atlas.4d894957fe.webp" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://image.tmdb.org" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<style>
+  :root {
+    --bg: #080c14; --panel: #0b111c; --line: #1e293b;
+    --text: #e2e8f0; --muted: #8494ab; --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "DM Mono", ui-monospace, monospace; overflow: hidden; }
+  .display { font-family: "Playfair Display", serif; }
+
+
+  header { position: fixed; top: 24px; left: 24px; z-index: 10; }
+  header .titleRow { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
+  header p { margin: 4px 0 0; font-size: 11px; color: var(--muted); pointer-events: none; }
+  #aboutBtn {
+    width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--muted);
+    background: transparent; color: var(--muted); font: 500 12px "DM Mono", monospace;
+    cursor: pointer; line-height: 1; padding: 0;
+  }
+  #aboutBtn:hover { border-color: var(--amber); color: var(--amber); }
+  #kbdBtn { width: 30px; height: 22px; border-radius: 5px; border: 1px solid var(--muted);
+    background: transparent; color: var(--muted); cursor: pointer; padding: 0; display: inline-flex;
+    align-items: center; justify-content: center; }
+  #kbdBtn:hover { border-color: var(--amber); color: var(--amber); }
+  #kbdOverlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+    background: rgba(4,7,12,0.72); backdrop-filter: blur(3px); }
+  #kbdOverlay.open { display: flex; }
+  #kbdPanel { width: min(440px, 90vw); background: #0b111c; border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; color: #cbd5e1; font: 13px "DM Mono", monospace; }
+  #kbdPanel h3 { margin: 0 0 14px; font: 600 15px "DM Mono", monospace; color: #e2e8f0; }
+  #kbdPanel .krow { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
+  #kbdPanel kbd { min-width: 22px; padding: 3px 7px; text-align: center; background: #1e293b; color: #f1f5f9;
+    border-radius: 5px; border: 1px solid #334155; font: 600 12px "DM Mono", monospace; }
+  #kbdPanel .kdesc { color: #94a3b8; }
+  #kbdPanel .kclose { margin-top: 18px; width: 100%; padding: 9px; border: 0; border-radius: 8px;
+    background: var(--amber); color: #1a1206; font: 600 12px "DM Mono", monospace; cursor: pointer; }
+
+
+/* ---- viewer search ---- */
+  #viewerSearch { position: relative; margin-top: 12px; width: 200px; max-width: 200px; pointer-events: auto; }
+  #viewerSearch input {
+    width: 100%; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid var(--line); background: rgba(6,10,16,0.85); color: var(--text);
+    font: 12px "DM Mono", monospace; backdrop-filter: blur(6px);
+  }
+  #viewerSearch input:focus { outline: none; border-color: var(--amber); }
+  #vsResults {
+    position: absolute; top: 100%; left: 0; width: 200px; max-width: 200px; box-sizing: border-box; margin-top: 4px; z-index: 15;
+    background: rgba(11,17,28,0.96); border: 1px solid var(--line); border-radius: 6px;
+    overflow: hidden; display: none;
+  }
+  #vsResults.open { display: block; }
+  .searchRow { display: flex; gap: 6px; align-items: stretch; width: 200px; }
+  .searchRow #vsInput { flex: 1; }
+  #vsModeBtn { flex-shrink: 0; width: 38px; border: 1px solid var(--line); border-radius: 6px;
+    background: #0b111c; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #vsModeBtn:hover { border-color: var(--amber); color: #cbd5e1; }
+  #vsModeBtn.on { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.08); }
+  #vsPathBox { display: none; margin-top: 6px; flex-direction: column; gap: 6px; width: 200px; }
+  #vsPathBox.open { display: flex; }
+  #vsPathBox input { width: 200px; max-width: 200px; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: #060a10; color: #e2e8f0; font: 12px "DM Mono", monospace; }
+  #vsPathBox input:focus { outline: none; border-color: var(--amber); }
+  .pathBtnRow { display: flex; gap: 6px; }
+  #vsPathGo { flex: 1; padding: 8px; border: 0; border-radius: 6px; background: var(--amber); color: #1a1206;
+    font: 600 12px "DM Mono", monospace; cursor: pointer; }
+  #vsPathClear { flex-shrink: 0; width: 34px; border: 1px solid var(--line); border-radius: 6px;
+    background: #0b111c; color: #94a3b8; font: 600 13px "DM Mono", monospace; cursor: pointer; }
+  #vsPathClear:hover { border-color: #f87171; color: #f87171; }
+  #vsPathMsg { font: 11px "DM Mono", monospace; color: #94a3b8; line-height: 1.5; }
+  #vsPathMsg .hop { color: var(--amber); }
+  #vsModeTip { display: none; position: absolute; top: 100%; left: 0; margin-top: 6px; z-index: 40;
+    max-width: 300px; padding: 8px 10px; background: #0b111c; border: 1px solid var(--amber);
+    border-radius: 6px; color: #cbd5e1; font: 11px "DM Mono", monospace; line-height: 1.5; }
+  #vsModeTip.show { display: block; }
+  #visitorGate { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center;
+    background: #05070c; }
+  #visitorGate.open { display: flex; }
+  #visitorPanel { width: min(400px, 90vw); background: #0b111c; border: 1px solid var(--line); border-radius: 16px;
+    padding: 34px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  #visitorPanel h2 { margin: 0 0 6px; font-size: 26px; color: #f1f5f9; }
+  #visitorPanel .vgsub { margin: 0 0 22px; font: 12px "DM Mono", monospace; color: #94a3b8; line-height: 1.5; }
+  #visitorPanel input { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 11px 13px;
+    border-radius: 8px; border: 1px solid var(--line); background: #060a10; color: #e2e8f0;
+    font: 13px "DM Mono", monospace; }
+  #visitorPanel input:focus { outline: none; border-color: var(--amber); }
+  #vgErr { min-height: 16px; margin: 2px 0 10px; font: 11px "DM Mono", monospace; color: #f87171; }
+  #vgSubmit { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--amber); color: #1a1206;
+    font: 600 13px "DM Mono", monospace; cursor: pointer; }
+  #vgSubmit:hover { filter: brightness(1.06); }
+  #vgSubmit:disabled { opacity: 0.6; cursor: default; }
+  #visitorPanel .vgnote { margin: 14px 0 0; font: 10px "DM Mono", monospace; color: #475569; }
+
+  #zHint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
+    padding: 6px 12px; background: rgba(11,17,28,0.9); border: 1px solid var(--line); border-radius: 20px;
+    color: #94a3b8; font: 11px "DM Mono", monospace; display: none; pointer-events: none; }
+  #cHint { position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 41;
+    max-width: 380px; padding: 10px 14px; background: rgba(11,17,28,0.96); border: 1px solid var(--amber);
+    border-radius: 10px; color: #cbd5e1; font: 11px "DM Mono", monospace; line-height: 1.7; display: none; }
+  #cHint b { color: var(--amber); }
+  #cHint .ci { display: inline-block; width: 16px; height: 16px; line-height: 16px; text-align: center;
+    background: var(--amber); color: #1a1206; border-radius: 4px; font-weight: 600; margin-right: 4px; }
+  #cHint em { color: #64748b; font-style: normal; }
+  #cHint .ck { display: inline-block; min-width: 14px; padding: 0 3px; text-align: center; background: #1e293b;
+    color: #cbd5e1; border-radius: 3px; font-weight: 600; }
+  .vsItem { padding: 7px 10px; font-size: 11.5px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .vsItem > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .vsItem:hover { background: #0f172a; }
+  .vsItem .yr { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+
+  #legend {
+    position: fixed; bottom: 24px; left: 24px; z-index: 10; pointer-events: none;
+    background: rgba(15,23,42,0.8); border: 1px solid var(--line);
+    border-radius: 6px; padding: 14px 16px; backdrop-filter: blur(6px);
+    /* never taller than the space below the header/search stack — scroll inside instead */
+    max-height: calc(100vh - 215px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  #legend::-webkit-scrollbar { width: 5px; }
+  #legend::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  #legend .title { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  #legend ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  #legend li { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 6px; }
+  #legend .swatch { display: inline-block; width: 8px; height: 12px; border-radius: 2px; border: 1px solid; }
+  #legend .note { margin-top: 12px; max-width: 190px; font-size: 10px; line-height: 1.5; color: var(--muted); }
+
+  #hoverCard {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 10;
+    pointer-events: none; display: none; text-align: center;
+    background: rgba(15,23,42,0.9); border: 1px solid rgba(51,65,85,0.7);
+    border-radius: 6px; padding: 10px 16px; backdrop-filter: blur(6px);
+  }
+  #hoverCard .t { font-family: "Playfair Display", serif; font-size: 18px; }
+  #hoverCard .t span { font-family: "DM Mono", monospace; font-size: 12px; color: var(--muted); margin-left: 8px; }
+  #hoverCard .s { margin-top: 3px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(3px); padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  #modal {
+    display: flex; width: 100%; max-width: 880px; max-height: 85vh;
+    background: var(--panel); border: 1px solid rgba(51,65,85,0.7);
+    border-radius: 8px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  #modalPoster {
+    /* Width-driven 2:3 box: the box is ALWAYS exactly poster-shaped, and
+       contain guarantees the full image is visible — zero crop, ever. */
+    width: clamp(220px, 40%, 380px);
+    aspect-ratio: 2 / 3;
+    height: auto;
+    align-self: flex-start;       /* don't stretch to modal height */
+    flex-shrink: 0;
+    object-fit: contain; background: #0b0f17; display: none;
+  }
+  @media (min-width: 640px) { #modalPoster.has { display: block; } }
+  #modalBody { flex: 1; overflow-y: auto; padding: 24px; }
+  #modalTier { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; }
+  #modalTitle { font-family: "Playfair Display", serif; font-size: 26px; margin: 4px 0 0; font-weight: 500; }
+  #modalTitle span { font-family: "DM Mono", monospace; font-size: 14px; color: var(--muted); }
+  .xBtn {
+    float: right; border: 0; background: transparent; color: var(--muted);
+    font: 11px "DM Mono", monospace; cursor: pointer; padding: 4px 8px; border-radius: 4px;
+  }
+  .xBtn:hover { background: #1e293b; color: var(--text); }
+  #modalOverview { margin-top: 12px; font-size: 13px; line-height: 1.65; color: #cbd5e1; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin: 20px 0 0; font-size: 13px; }
+  dt { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  dd { margin: 3px 0 0; }
+  #costBox {
+    margin-top: 20px; border: 1px solid rgba(245,158,11,0.3);
+    background: rgba(245,158,11,0.05); border-radius: 6px; padding: 16px;
+  }
+  #costBox .label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+  #costBox .value { font-family: "Playfair Display", serif; font-size: 30px; color: #fcd34d; margin-top: 4px; }
+  #costBox .formula { margin-top: 8px; font-size: 10px; line-height: 1.6; color: var(--muted); }
+  #costBox .disclaimer { margin-top: 4px; font-size: 9px; color: #475569; }
+  #modalRemove {
+    display: none; margin-top: 16px; border: 1px solid rgba(248,113,113,0.35); background: transparent;
+    color: #f87171; font: 11px "DM Mono", monospace; padding: 7px 12px;
+    border-radius: 5px; cursor: pointer;
+  }
+  #modalRemove:hover { background: rgba(248,113,113,0.1); }
+  body.editor-authed #modalRemove { display: inline-block; }
+
+  /* ---- about box ---- */
+  #aboutBox {
+    width: min(560px, 92vw); max-height: 80vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid rgba(51,65,85,0.7);
+    border-radius: 8px; padding: 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  #aboutBox h2 { font-family: "Playfair Display", serif; font-weight: 700; margin: 0 0 4px; font-size: 24px; }
+  #aboutBox .sub { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+  #aboutBox p { font-size: 13px; line-height: 1.7; color: #cbd5e1; }
+  #aboutBox .aboutList { margin: 6px 0 0; padding-left: 18px; }
+  #aboutBox .aboutList li { font-size: 13px; line-height: 1.7; color: #cbd5e1; margin-bottom: 3px; }
+  #aboutBox p strong { color: var(--amber); font-weight: 500; }
+  #aboutBox p + p { margin-top: 12px; }
+  #aboutBox .aboutCredit {
+    margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line);
+    font-family: "Playfair Display", serif; font-style: italic;
+    color: var(--amber); font-size: 14px;
+  }
+
+  /* ---- editor panel ---- */
+  #editorToggle {
+    position: fixed; top: 24px; right: 24px; z-index: 12;
+    border: 1px solid var(--line); background: rgba(15,23,42,0.85); color: var(--text);
+    font: 500 11px "DM Mono", monospace; letter-spacing: 0.15em;
+    padding: 9px 14px; border-radius: 6px; cursor: pointer; backdrop-filter: blur(6px);
+  }
+  #editorToggle:hover, #editorToggle.on { border-color: var(--amber); color: var(--amber); }
+  #editor {
+    position: fixed; top: 64px; right: 24px; z-index: 11; width: 300px;
+    display: none; max-height: calc(100vh - 110px); overflow-y: auto;
+    background: rgba(11,17,28,0.94); border: 1px solid var(--line);
+    border-radius: 8px; padding: 16px; backdrop-filter: blur(8px);
+  }
+  #editor.open { display: block; }
+  #editor h3 { margin: 0 0 4px; font: 500 10px "DM Mono", monospace; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  #editor .sec { margin-top: 16px; }
+  #editor .sec:first-child { margin-top: 0; }
+  #editor input, #editor select {
+    width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 5px;
+    border: 1px solid var(--line); background: #060a10; color: var(--text);
+    font: 12px "DM Mono", monospace;
+  }
+  #editor input:focus, #editor select:focus { outline: none; border-color: var(--amber); }
+  #editor .row { display: flex; gap: 6px; }
+  #editor .row input:first-child { flex: 1; }
+  #editor .row input.yr { width: 64px; }
+  #editor button {
+    margin-top: 8px; width: 100%; padding: 8px; border-radius: 5px; border: 1px solid var(--line);
+    background: #0f172a; color: var(--text); font: 500 11px "DM Mono", monospace; cursor: pointer;
+  }
+  #editor button:hover { border-color: var(--amber); color: var(--amber); }
+  #editor button.primary { background: var(--amber); border-color: var(--amber); color: #1a1206; }
+  #editor button.primary:hover { filter: brightness(1.1); color: #1a1206; }
+  #editor button.danger { color: #f87171; }
+  #editor button.danger:hover { border-color: #f87171; }
+  #editor button.on { border-color: var(--amber); color: var(--amber); }
+  #editorTools { display: none; }
+  #editorLogin { display: block; }
+  body.editor-authed #editorTools { display: block; }
+  body.editor-authed #editorLogin { display: none; }
+  #searchResults { margin-top: 8px; }
+  .sr { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; }
+  .sr:hover { background: #0f172a; }
+  .sr.sel { border-color: var(--amber); background: rgba(245,158,11,0.07); }
+  .sr img { width: 28px; height: 42px; object-fit: cover; border-radius: 3px; background: #111827; }
+  .sr .ti { font-size: 11.5px; line-height: 1.35; }
+  .sr .yr { font-size: 10px; color: var(--muted); }
+  #editorMsg { margin-top: 8px; font-size: 10px; line-height: 1.5; color: var(--muted); min-height: 14px; }
+  #editorMsg.err { color: #f87171; }
+  #editor .hint { margin-top: 6px; font-size: 9.5px; line-height: 1.5; color: #475569; }
+
+  #status { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 18px; color: var(--muted); font-size: 13px; }
+  #statusText { font: 400 12px "DM Mono", monospace; color: #94a3b8; letter-spacing: 0.04em; text-align: center; }
+  #statusPct { font: 600 22px "DM Mono", monospace; color: var(--amber); letter-spacing: 0.06em; }
+  #statusSub { font: 400 10px "DM Mono", monospace; color: #475569; }
+  /* The loader is a strip of film being wound onto a reel. */
+  .filmload { display: flex; align-items: center; gap: 0; }
+  .filmstrip {
+    position: relative; width: 240px; height: 40px; overflow: hidden;
+    background: #12161f; border-radius: 3px 0 0 3px;
+    border: 1px solid #1e293b; border-right: none;
+    margin-bottom: 4px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  }
+  /* one scrolling layer: sprocket holes (top & bottom) + frames + soundtrack all move together */
+  .filmstrip .frames {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
+    background-repeat: repeat-x, repeat-x, repeat, no-repeat;
+    background-position: left 3px, left bottom 3px, 0 0, 0 0;
+    background-size: 12px 6px, 12px 6px, 44px 100%, 100% 100%;
+    background-image:
+      /* top sprocket holes */
+      repeating-linear-gradient(to right, #0b0f17 0 4px, transparent 4px 12px),
+      /* bottom sprocket holes */
+      repeating-linear-gradient(to right, #0b0f17 0 4px, transparent 4px 12px),
+      /* image frames (vertical frame lines) */
+      repeating-linear-gradient(to right, rgba(245,158,11,0.16) 0 30px, rgba(245,158,11,0.30) 30px 32px, rgba(245,158,11,0.16) 32px 44px),
+      /* optical soundtrack stripe along the bottom */
+      linear-gradient(to bottom, transparent 0 11px, rgba(245,158,11,0.14) 11px 74%, rgba(245,158,11,0.5) 74% 82%, transparent 82% 100%);
+    animation: filmpull 1.1s linear infinite;
+  }
+  .filmstrip .fill {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 0;
+    background: linear-gradient(to right, rgba(245,158,11,0.05), rgba(245,158,11,0.22));
+    transition: width 0.25s ease; z-index: 1;
+  }
+  @keyframes filmpull { to { transform: translateX(-44px); } }
+    .reel { width: 46px; height: 46px; animation: reelspin 1.1s linear infinite; flex-shrink: 0; margin-left: -4px; }
+  .reel .hole { fill: #0b0f17; }
+  .reel .body { fill: none; stroke: var(--amber); stroke-width: 6; }
+  .reel .spoke { fill: var(--amber); opacity: 0.85; }
+  @keyframes reelspin { to { transform: rotate(360deg); } }
+
+  /* ---- legend toggle chip (small screens) ---- */
+  #legendToggle {
+    display: none; position: fixed; bottom: 14px; left: 14px; z-index: 11;
+    border: 1px solid var(--line); background: rgba(15,23,42,0.85); color: var(--muted);
+    font: 500 10px "DM Mono", monospace; letter-spacing: 0.12em;
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; backdrop-filter: blur(6px);
+  }
+  #legendToggle.on { border-color: var(--amber); color: var(--amber); }
+  #legend { pointer-events: auto; }
+  #legend .edgeToggle { cursor: pointer; user-select: none; }
+  #legend .edgeToggle:hover { color: #e2e8f0; }
+  #legend .edgeToggle.off { opacity: 0.35; text-decoration: line-through; }
+  #legend ul, #legend .tierToggle, #legend .edgeToggle, #legend #edgeReset { pointer-events: auto; }
+  #legend .tierToggle { cursor: pointer; user-select: none; }
+  #legend .tierToggle:hover { color: #e2e8f0; }
+  #legend .tierToggle.off { opacity: 0.35; text-decoration: line-through; }
+  #legendMin {
+    position: absolute; top: 8px; right: 8px; pointer-events: auto;
+    border: 0; background: none;
+    color: #475569; font: 700 13px "DM Mono", monospace; cursor: pointer; padding: 2px 6px;
+  }
+  #legendMin:hover { color: #e2e8f0; }
+  body.legend-collapsed #legend { display: none !important; }
+  body.legend-collapsed #legendToggle { display: block; }
+  @media (max-width: 768px) { #legendMin { display: none; } }
+  #edPersonResults { max-height: 180px; overflow-y: auto; margin-top: 8px; }
+  #edPersonResults .prow { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 11px; color: #cbd5e1; }
+  #edPersonResults .pbtn {
+    display: block; width: 100%; text-align: left; margin-top: 4px; padding: 6px 8px;
+    background: #0b111c; border: 1px solid var(--line); border-radius: 5px;
+    color: #e2e8f0; font: 11px "DM Mono", monospace; cursor: pointer;
+  }
+  #edPersonResults .pbtn:hover { border-color: var(--amber); }
+  #legend .edgeCount { display: inline; margin-left: 6px; color: #64748b; font-size: 10px; }
+  #legend .tierCount { display: none; margin-left: 6px; color: #64748b; font-size: 10px; }
+  body.editor-authed #legend .tierCount { display: inline; }
+  #ver {
+    position: fixed; bottom: 10px; right: 12px; z-index: 9; pointer-events: none;
+    font: 400 10px "DM Mono", monospace; color: #334155; letter-spacing: 0.08em;
+  }
+  #seedVer {
+    position: fixed; bottom: 24px; right: 12px; z-index: 9; pointer-events: none;
+    font: 400 10px "DM Mono", monospace; color: #334155; letter-spacing: 0.08em;
+    display: none;
+  }
+  body.editor-authed #seedVer { display: block; }
+
+  /* ---- tablet ---- */
+  @media (max-width: 900px) {
+    #editor { width: 280px; }
+  }
+
+  /* ---- mobile ---- */
+  @media (max-width: 768px) {
+    header { top: 14px; left: 14px; right: 88px; }
+    header h1 { font-size: 20px; }
+    header p { font-size: 9.5px; }
+    #viewerSearch { width: 150px; max-width: 150px; }
+    #editorToggle { top: 14px; right: 14px; padding: 8px 12px; }
+    #editor {
+      top: auto; bottom: 58px; left: 12px; right: 12px; width: auto;
+      max-height: 62vh; border-radius: 10px;
+    }
+    #legendToggle { display: block; }
+    #legend { display: none; bottom: 58px; left: 12px; right: 12px; pointer-events: auto; }
+    #legend.open { display: block; }
+    #modal { max-height: 92vh; }
+    #modalBody { padding: 18px; }
+    #modalTitle { font-size: 22px; }
+    dl { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    #costBox .value { font-size: 24px; }
+    #aboutBox { padding: 20px; }
+    /* 16px inputs prevent iOS focus-zoom */
+    #vsInput, #editor input, #editor select, #gate input { font-size: 16px; }
+    #errToast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  }
+  @media (max-width: 480px) {
+    header h1 { font-size: 18px; }
+    header p { display: none; }
+    #legend .note { display: none; }
+  }
+  #errToast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 40; display: none;
+    max-width: 380px; background: rgba(60,12,12,0.95); border: 1px solid #f87171;
+    border-radius: 6px; padding: 12px 14px; font-size: 11px; line-height: 1.5;
+    color: #fecaca; backdrop-filter: blur(6px); white-space: pre-wrap;
+  }
+
+  /* ===== v0.60 ===== */
+  #galaxy, #dots { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #galaxy { touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #dots { pointer-events: none; }
+  header::before { content: ''; position: fixed; inset: 0 0 auto 0; height: 135px; z-index: -1; background: linear-gradient(#080c14f2 45%, #080c1400); pointer-events: none; }
+  header { pointer-events: none; max-width: calc(100vw - 150px); }
+  header p { line-height: 1.5; }
+  #viewerSearch, .searchRow, #vsPathBox, #vsPathBox input, #vsResults { width: 250px; max-width: 250px; }
+  #vsInput { min-width: 0; }
+  #vsResults { top: 36px; }
+  .vsItem.at { background: #16213a; } .vsItem.none { color: var(--muted); cursor: default; }
+  #vsPathMsg { max-width: 250px; max-height: 30vh; overflow: auto; }
+  #hoverCard { max-width: min(640px, 50vw); }
+  @media (pointer: coarse) {
+    #hoverCard { top: auto; bottom: 62px; left: 12px; right: 66px; max-width: 460px; margin: 0 auto; transform: none; padding: 9px 14px; }
+    #hoverCard.atTop { top: 92px; bottom: auto; right: 12px; }
+    #hoverCard .s { font-size: 10px; line-height: 1.5; letter-spacing: 0.05em; }
+    #zHint { bottom: 20px; white-space: nowrap; }
+  }
+  #hoverCard .t #hcTitle { font: inherit; color: var(--text); margin: 0; }
+  #legend { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); padding-right: 14px; }
+  #legend li { cursor: pointer; user-select: none; }
+  #legend li:hover { color: #fff; }
+  #legend li.off { opacity: 0.4; text-decoration: line-through; }
+  #legend .n { margin-left: auto; padding-left: 14px; color: #64748b; font-size: 10px; }
+  #legend .dash { width: 14px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+  #edgeReset { display: none; margin-top: 8px; font: 10px "DM Mono", monospace; color: #60a5fa; cursor: pointer; background: none; border: 0; padding: 0; }
+  body.legend-collapsed #legend { display: none !important; }
+  #zoomBar { position: fixed; right: 24px; bottom: 34px; z-index: 9; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: rgba(15,23,42,0.85); }
+  #zoomBar button { width: 34px; height: 34px; border: 0; background: none; color: #94a3b8; font: 400 17px "DM Mono", monospace; cursor: pointer; }
+  #zoomBar button + button { border-top: 1px solid var(--line); }
+  #zoomBar button:hover { color: var(--amber); }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  #visitorGate { background: rgba(5,7,12,0.62); backdrop-filter: blur(7px); }
+  #visitorPanel { background: rgba(11,17,28,0.96); }
+  #status { display: flex; }
+  #status.bad .filmload { display: none; }
+  @media (prefers-reduced-motion: reduce) { .reel, .filmstrip .frames { animation: none !important; } }
+
+  #modalBody { overscroll-behavior: contain; }
+  #mShow { margin-top: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 6px; background: none; color: #cbd5e1; font: 500 12px "DM Mono", monospace; cursor: pointer; }
+  #mShow:hover { border-color: var(--amber); color: var(--amber); }
+  #mImdb { display: none; margin: 14px 8px 0 0; padding: 9px 14px; border: 1px solid #f5c518; border-radius: 6px; color: #f5c518; font: 500 12px "DM Mono", monospace; text-decoration: none; }
+  .cardHead { margin: 24px 0 8px; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  .lg { margin-top: 8px; font-size: 11px; line-height: 1; }
+  .lg b { display: block; font-weight: 500; margin: 12px 0 6px; }
+  .chip { margin: 0 6px 6px 0; padding: 6px 9px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 5px; background: none; color: #dbe3ee; font: 11px "DM Mono", monospace; cursor: pointer; text-align: left; line-height: 1.35; }
+  .chip:hover { background: color-mix(in srgb, var(--c) 18%, transparent); }
+  .chip i, .ride i { font-style: normal; color: var(--muted); }
+  #mRides { margin-top: 22px; border: 1px solid rgba(245,158,11,0.3); border-radius: 6px; background: rgba(245,158,11,0.05); padding: 16px 16px 8px; }
+  #mRides .label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+  #mRides p { margin: 6px 0 8px; font-size: 11px; line-height: 1.5; color: #94a3b8; }
+  .ride { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid rgba(245,158,11,0.16); background: none; color: var(--text); font: 12px "DM Mono", monospace; text-align: left; cursor: pointer; }
+  .ride em { grid-column: 1; font-style: normal; font-size: 10.5px; color: var(--muted); }
+  .ride b { grid-column: 2; grid-row: 1; font-weight: 500; color: #fcd34d; }
+  .ride:hover span { color: var(--amber); }
+
+  #editorLogin { margin: 0; }
+  #syncStatus { color: #4ade80; } #syncStatus.bad { color: #f87171; }
+  #edPersonResults .pbtn i { display: block; font-style: normal; color: var(--muted); font-size: 10px; margin-top: 2px; }
+  #historyList { max-height: 170px; overflow-y: auto; }
+  #historyList .pbtn { text-align: left; }
+  #aboutBox .tmdb { margin-top: 14px; font-size: 10.5px; color: var(--muted); }
+  #ver { color: #475569; } body.editor-authed #seedVer { display: none; }
+
+  @media (max-width: 768px) {
+    header { max-width: none; right: 14px; }
+    header .titleRow { max-width: calc(100% - 90px); }
+    #kbdBtn { display: none; }
+    #viewerSearch, .searchRow, #vsPathBox, #vsPathBox input, #vsResults { width: 230px; max-width: 230px; }
+    #vsInput, #vsPathB, #visitorPanel input { font-size: 16px !important; }
+    #vsResults { top: 40px; }
+    #legend { display: block; bottom: 14px; left: 12px; right: 12px; max-height: 58vh; z-index: 12; }
+    #legendMin { display: block !important; font-size: 18px; padding: 4px 12px; }
+    #legend ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+    #legend li { font-size: 11px; padding: 4px 0; margin: 0; }
+    #legendToggle { display: none; }
+    #zoomBar { right: 14px; bottom: 26px; } #zoomBar button { width: 40px; height: 40px; }
+    #modal { max-height: 90dvh; }
+  }
+  @media (max-width: 639px) {
+    #modal { position: relative; flex-direction: column; overflow-y: auto; }
+    #modalPoster.has { display: block; width: 118px; margin: 18px 0 0 18px; }
+    #modalBody { overflow: visible; }
+    #modalClose { position: absolute; float: none; top: 14px; right: 14px; border: 1px solid var(--line); padding: 8px 12px; font-size: 12px; background: var(--panel); }
+  }
+  @media (max-width: 640px) and (max-height: 700px) { #visitorPanel { padding: 22px 20px; } }
+</style>
+</head>
+<body>
+
+
+<canvas id="galaxy" aria-label="Interactive map of films and the people who connect them"></canvas>
+<canvas id="dots" aria-hidden="true"></canvas>
+<div id="visitorGate">
+  <form id="visitorPanel" novalidate>
+    <h2 class="display">MoneyBall Films</h2>
+    <p class="vgsub">A private preview. Please introduce yourself to enter.</p>
+    <input id="vgFirst" type="text" placeholder="First name" autocomplete="given-name" />
+    <input id="vgLast" type="text" placeholder="Last name" autocomplete="family-name" />
+    <input id="vgEmail" type="email" placeholder="Email" autocomplete="email" />
+    <div id="vgErr"></div>
+    <button id="vgSubmit">Enter the network →</button>
+    <p class="vgnote">Your details are logged for access purposes only.</p>
+  </form>
+</div>
+<div id="kbdOverlay" class="overlay">
+  <div id="kbdPanel">
+    <h3>⌨ Keyboard navigation</h3>
+    <div class="krow"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span class="kdesc">or arrow keys — fly around the map</span></div>
+    <div class="krow"><kbd>F</kbd> <span class="kdesc">frame the whole galaxy (if you get lost)</span></div>
+    <div class="krow"><kbd>Z</kbd> <span class="kdesc">zoom in (toward hovered entity, if any)</span></div>
+    <div class="krow"><kbd>X</kbd> <span class="kdesc">zoom out</span></div>
+    <div class="krow"><kbd>C</kbd> <span class="kdesc">number the hovered entity's links</span></div>
+    <div class="krow"><kbd>1</kbd>–<kbd>9</kbd> <span class="kdesc">after C — jump to that linked entity</span></div>
+    <div class="krow"><kbd>+</kbd><kbd>−</kbd> <span class="kdesc">after C — page through more links</span></div>
+    <button class="kclose" data-close>Got it</button>
+  </div>
+</div>
+
+<header>
+  <div class="titleRow">
+    <h1 class="display">MoneyBall Films</h1>
+    <button id="aboutBtn" title="What is this?">?</button>
+    <button id="kbdBtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+      <svg viewBox="0 0 24 16" width="18" height="12" aria-hidden="true">
+        <rect x="1" y="1" width="22" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="3.5" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="7" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="10.5" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="14" y="3.5" width="2" height="2" fill="currentColor"/>
+        <rect x="17.5" y="3.5" width="2.5" height="2" fill="currentColor"/>
+        <rect x="3.5" y="7" width="2" height="2" fill="currentColor"/>
+        <rect x="7" y="7" width="2" height="2" fill="currentColor"/>
+        <rect x="10.5" y="7" width="2" height="2" fill="currentColor"/>
+        <rect x="14" y="7" width="6" height="2" fill="currentColor"/>
+        <rect x="7" y="10.5" width="10" height="2" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+  <p>How catalogue titles ride blockbuster gravity · anchors: Rotten Tomatoes' “Most Anticipated Movies of 2026” list · hover to scan, click for the ledger</p>
+  <div id="viewerSearch">
+    <div class="searchRow">
+      <input id="vsInput" type="text" placeholder="Find a film or person…" autocomplete="off" spellcheck="false" />
+      <button id="vsModeBtn" title="" aria-label="Switch search mode">
+        <svg viewBox="0 0 40 24" width="26" height="16">
+          <circle cx="7" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="33" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M11 12 C 18 3, 22 21, 29 12" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
+    <div id="vsResults"></div>
+    <div id="vsPathBox">
+      <input id="vsPathB" type="text" placeholder="…connected to (second entity)" autocomplete="off" spellcheck="false" />
+      <div class="pathBtnRow">
+        <button id="vsPathGo">Trace shortest path</button>
+        <button id="vsPathClear" title="Clear the traced path">✕</button>
+      </div>
+      <div id="vsPathMsg"></div>
+    </div>
+    <div id="vsModeTip">Path mode: type two entities — a film, person, franchise, or place — and see the shortest chain of shared people that links them.</div>
+  </div>
+</header>
+
+<button id="editorToggle">EDITOR</button>
+<div id="editor">
+  <form id="editorLogin">
+    <h3>Editor login</h3>
+    <input id="edUser" type="text" placeholder="username" autocomplete="username" />
+    <input id="edPass" type="password" placeholder="password" autocomplete="current-password" />
+    <button class="primary">Sign in</button>
+  </form>
+
+  <div id="editorTools">
+    <div class="sec">
+      <h3>Add a film</h3>
+      <div class="row">
+        <input id="edQuery" type="text" placeholder="Search TMDB by title…" autocomplete="off" spellcheck="false" />
+        <input id="edYear" class="yr" type="text" placeholder="year" autocomplete="off" />
+      </div>
+      <button id="edSearch">Search</button>
+      <div id="searchResults"></div>
+      <select id="edTier">
+        <option value="anchor">Anchor blockbuster</option>
+        <option value="tier_1_classic">Tier 1 · Classic</option>
+        <option value="tier_2_catalogue" selected>Tier 2 · Catalogue title</option>
+        <option value="tier_3_mockbuster">Tier 3 · Mockbuster</option>
+      </select>
+      <button id="edAdd" class="primary">Add to graph</button>
+    </div>
+
+    <div class="sec">
+      <h3>Weave the network</h3>
+      <select id="edLinkReason" title="Why are these two connected?">
+        <option value="director">Directed by</option>
+        <option value="screenwriter">Written by</option>
+        <option value="producer">Produced by</option>
+        <option value="cinematographer">Shot by</option>
+        <option value="composer">Scored by</option>
+        <option value="cast">Stars</option>
+        <option value="location">Set in</option>
+        <option value="topic" selected>Genre / topic</option>
+        <option value="franchise">Part of franchise</option>
+        <option value="topical">Topical / news-driven relevance</option>
+        <option value="algo">Catalogue adjacency (generic)</option>
+      </select>
+      <input id="edPersonName" type="text" placeholder="…or link by person: name (e.g. Aaron Sorkin)" />
+      <button id="edPersonSearch">Find their films in this graph</button>
+      <div id="edPersonResults"></div>
+      <button id="edLinkMode">Link mode: off</button>
+      <button id="edUnlinkMode">Unlink mode: off</button>
+      <div class="hint">Link by person: type a name and tick their films, each with its true role. Link mode: click two nodes to connect them, or click a line to change its reason to the one selected above. Unlink mode: click a line to remove it. Open any node to remove it from the graph.</div>
+    </div>
+
+    <div class="sec">
+      <h3>Saving</h3>
+      <div id="syncStatus" class="hint"></div>
+      <button id="edHistory">Earlier versions</button>
+      <div id="historyList"></div>
+    </div>
+
+    <div class="sec">
+      <h3>Data</h3>
+      <button id="edExport">Export seed JSON</button>
+      <button id="edReset" class="danger">Reset to built-in data</button>
+      <button id="edLogout">Sign out</button>
+    </div>
+  </div>
+
+  <div id="editorMsg"></div>
+</div>
+
+<div id="hoverCard">
+  <div class="t"><span id="hcTitle"></span><span id="hcYear"></span></div>
+  <div class="s" id="hcSub"></div>
+</div>
+
+<button id="legendToggle">KEY</button>
+<div id="legend">
+  <button id="legendMin" title="Minimize legend" aria-label="Minimize legend">–</button>
+  <div class="title">Node tiers <span style="text-transform:none;letter-spacing:0;color:#475569;font-weight:400">· click to filter</span></div>
+  <ul id="legendList"></ul>
+  <div class="title" style="margin-top:14px">Connections <span id="edgeHint" style="text-transform:none;letter-spacing:0;color:#475569;font-weight:400">· click to filter</span></div>
+  <ul id="legendEdges"></ul>
+  <button id="edgeReset">↺ show everything</button>
+  <div class="note">Node size = anchor status + degree centrality. Amber particles trace recommendation flow from anchors. ★ = star power (TMDB person popularity, our live STARmeter proxy).</div>
+</div>
+
+<div id="zoomBar">
+  <button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+  <button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+  <button id="zoomFit" title="Show the whole galaxy" aria-label="Show the whole galaxy">⛶</button>
+</div>
+<div id="zHint">Z zoom in · X out · C jump a link</div>
+<div id="cHint"></div>
+
+<div class="overlay" id="modalOverlay">
+  <div id="modal">
+    <img id="modalPoster" alt="" />
+    <div id="modalBody">
+      <button class="xBtn" id="modalClose" data-close aria-label="Close">✕ ESC</button>
+      <div id="modalTier"></div>
+      <h2 id="modalTitle"></h2>
+      <p id="modalOverview"></p>
+      <dl id="modalFacts">
+        <div><dt>Production budget</dt><dd id="mBudget"></dd></div>
+        <div><dt>Adjusted to 2026 (3%/yr)</dt><dd id="mInflated"></dd></div>
+        <div><dt>TMDB score / popularity</dt><dd id="mScores"></dd></div>
+        <div><dt>Graph position</dt><dd id="mGraph"></dd></div>
+        <div><dt>Top billing</dt><dd id="mCast"></dd></div>
+        <div><dt>Star power ★</dt><dd id="mStar"></dd></div>
+      </dl>
+      <a id="mImdb" target="_blank" rel="noopener">Open IMDb profile ↗</a>
+      <div id="mRides">
+        <div class="label">Moneyball picks</div>
+        <p>Affordable titles that can ride this film's hype, ranked by how closely they are tied to it, their rating and their estimated cost.</p>
+        <div id="mRidesList"></div>
+      </div>
+      <div id="costBox">
+        <div class="label">Est. VOD acquisition cost</div>
+        <div class="value" id="mCost"></div>
+        <div class="formula" id="mFormula"></div>
+        <div class="disclaimer">Heuristic estimate — real licensing terms are private. Star power uses TMDB person popularity as a live proxy for IMDb STARmeter (which has no public API).</div>
+      </div>
+      <div class="cardHead">Connections</div>
+      <div id="mLinks"></div>
+      <button id="mShow">Show on the map</button>
+      <button id="modalRemove">Remove from graph</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ABOUT BOX — Oded: write your explanation inside #aboutContent ═══ -->
+<div class="overlay" id="aboutOverlay">
+  <div id="aboutBox">
+    <button class="xBtn" data-close aria-label="Close">✕ ESC</button>
+    <h2 class="display">MoneyBall Films</h2>
+    <div class="sub">Why this network exists</div>
+    <div id="aboutContent">
+      <p><strong>The Moneyball Concept.</strong> In the film <em>Moneyball</em>, a baseball manager loses his star players and lacks the budget to buy top-tier replacements. Guided by a data analyst, he adopts a new strategy: acquiring undervalued players — those who were injured, overlooked, or had unconventional styles — for a fraction of the cost. The core Moneyball philosophy is simple: skip the overpriced luxury options and invest in affordable, highly motivated alternatives that deliver results.</p>
+      <p><strong>The "Moneyball Film" Strategy.</strong> Now, imagine you are a content manager for a streaming platform or local TV provider. You don't have a quarter-billion-dollar budget to secure the blockbuster of the year, but you can still capitalize on its massive hype. Instead of buying the expensive hit, you acquire the rights to affordable, adjacent films to ride its buzz. A "Moneyball Film" could be:</p>
+      <ul class="aboutList">
+        <li>An older, lesser-known film by the same director</li>
+        <li>A previous adaptation or original version of the same story</li>
+        <li>A movie that shares the exact same setting, historical era, or theme</li>
+      </ul>
+      <p><strong>The Network.</strong> The map visualizes this network of Moneyball films. Whether you are a viewer looking to capture the vibe of a massive cultural hit, or a content manager trying to strategically stretch your budget while riding the biggest cinematic waves, this web shows you exactly where to look.</p>
+      <p class="aboutCredit">Oded Y. Strauss, director of MoneyBall Film project</p>
+      <p class="tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </div>
+  </div>
+</div>
+
+<div id="status">
+  <div class="filmload">
+    <div class="filmstrip"><div class="frames"></div></div>
+    <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="body" cx="50" cy="50" r="42"/>
+      <circle class="hole" cx="50" cy="50" r="12"/>
+      <circle class="spoke" cx="50" cy="22" r="6.5"/>
+      <circle class="spoke" cx="74" cy="38" r="6.5"/>
+      <circle class="spoke" cx="74" cy="62" r="6.5"/>
+      <circle class="spoke" cx="50" cy="78" r="6.5"/>
+      <circle class="spoke" cx="26" cy="62" r="6.5"/>
+      <circle class="spoke" cx="26" cy="38" r="6.5"/>
+    </svg>
+  </div>
+  
+  <div id="statusText">Threading the reel…</div>
+  
+</div>
+<div id="ver">v0.62</div>
+<div id="errToast"></div>
+
+
+<script>
+'use strict';
+/* =========================================================================
+   MoneyBall Films
+   The galaxy is laid out in advance (tools/sim.mjs), so a visitor's browser
+   only has to draw it. Data lives in /data; editing goes through /api.
+   ========================================================================= */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const touch = matchMedia('(pointer: coarse)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+function showError(msg) {
+  const t = $('errToast');
+  t.textContent = '⚠ ' + msg;
+  t.style.display = 'block';
+  clearTimeout(showError.h);
+  showError.h = setTimeout(() => { t.style.display = 'none'; }, 9000);
+}
+window.addEventListener('error', (e) => { if (e.filename && e.filename.startsWith(location.origin)) showError(e.message); });
+
+/* ---------- vocabulary ---------- */
+const TIER = {
+  anchor:            { label: 'Anchor blockbuster',       color: '#f59e0b' },
+  tier_1_classic:    { label: 'Tier 1 · Classic',         color: '#38bdf8' },
+  tier_2_catalogue:  { label: 'Tier 2 · Catalogue title', color: '#a78bfa' },
+  tier_3_mockbuster: { label: 'Tier 3 · Mockbuster',      color: '#f87171' },
+  person:            { label: 'Person · connector',       color: '#fbbf24' },
+  franchise_hub:     { label: 'Franchise · collection',   color: '#f1f5f9' },
+  location_hub:      { label: 'Location · setting',       color: '#f59e0b' },
+  topic_hub:         { label: 'Topic · genre / theme',    color: '#60a5fa' },
+  book_hub:          { label: 'Book · about film',        color: '#e879f9' },
+  source_hub:        { label: 'Story · shared source',    color: '#2dd4bf' },
+};
+const REASON = {
+  director:        { color: '#4ade80', label: 'Directed by',  role: 'Director' },
+  screenwriter:    { color: '#a3e635', label: 'Written by',   role: 'Screenwriter' },
+  producer:        { color: '#bbf7d0', label: 'Produced by',  role: 'Producer' },
+  cinematographer: { color: '#22d3ee', label: 'Shot by',      role: 'Cinematographer' },
+  composer:        { color: '#c084fc', label: 'Scored by',    role: 'Composer' },
+  cast:            { color: '#ef4444', label: 'Stars',        role: 'Actor' },
+  location:        { color: '#f59e0b', label: 'Set in' },
+  franchise:       { color: '#f1f5f9', label: 'Part of franchise' },
+  topic:           { color: '#60a5fa', label: 'Genre / topic' },
+  topical:         { color: '#fb923c', label: 'Topical / news-driven relevance' },
+  algo:            { color: '#94a3b8', label: 'Catalogue adjacency' },
+  book:            { color: '#e879f9', label: 'Discussed in book' },
+  source:          { color: '#2dd4bf', label: 'Same story, remake or homage' },
+};
+const RANK = { franchise: 0, director: 1, screenwriter: 2, producer: 3, cast: 4, cinematographer: 5, composer: 6, topic: 7, location: 8, source: 9, book: 10, algo: 11, topical: 12 };
+const isFilm = (n) => n.type in TIER && !n.type.endsWith('_hub') && n.type !== 'person';
+const roleOf = (n) => REASON[n.role]?.role || 'Person';
+const kindOf = (n) => (n.type === 'person' ? roleOf(n) : isFilm(n) ? (n.year || 'TBA') : TIER[n.type].label.split(' ·')[0]);
+
+/* ---------- economics ---------- */
+const TARGET_YEAR = 2026;
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const money = (n) => usd.format(Math.round(n));
+
+function vodCost(m) {
+  const BASE = 10000, ANCHOR_BONUS = 5000, WINDOW_DAYS = 270;
+  const r2 = (x) => +x.toFixed(2);
+  if (m.type === 'anchor') {
+    const days = m.date ? (Date.now() - new Date(m.date)) / 864e5 : -Infinity;
+    if (days < WINDOW_DAYS) return { mode: 'theatrical', text: 'Not for sale',
+      note: 'Inside its theatrical window — studios will not license the event film of the year to VOD catalogues at any price. Check back when the window closes.' };
+    const buzz = Math.min(2.5, 1 + Math.log10(1 + m.pop) * 0.5), star = Math.min(2, 1 + Math.log10(1 + m.star) * 0.35);
+    const value = Math.max(250000, m.budget ? m.budget * 0.025 : 750000) * buzz * star;
+    return { mode: 'anchor', value, text: money(value), star: r2(star),
+      note: `Post-theatrical license: ${m.budget ? '2.5% of ' + money(m.budget) + ' budget' : money(750000) + ' baseline (budget unreported)'} × ${r2(buzz)} buzz × ${r2(star)} star` };
+  }
+  const age = m.year ? Math.max(0, TARGET_YEAR - m.year) : 0;
+  const agePenalty = m.type === 'tier_1_classic' ? 1 : Math.max(0.3, 1 - age * 0.04);
+  const quality = Math.max(0.25, m.vote / 5), buzz = 1 + Math.log10(1 + m.pop) * 0.5, star = 1 + Math.log10(1 + m.star) * 0.35;
+  const bonus = ANCHOR_BONUS * m.anchorLinks, value = BASE * agePenalty * quality * buzz * star + bonus;
+  return { mode: 'catalogue', value, text: money(value), star: r2(star),
+    note: `${money(BASE)} base × ${r2(agePenalty)} age × ${r2(quality)} quality × ${r2(buzz)} buzz × ${r2(star)} star` + (bonus ? ` + ${money(bonus)} anchor-adjacency bonus` : '') };
+}
+function nodeSize(type, d) {
+  const B = 7;
+  if (type === 'anchor') return B * 4;
+  if (type === 'person') return Math.min(B * 2, B * 1.1 + d * 0.35);
+  if (type === 'franchise_hub') return Math.min(B * 2.2, B * 1.2 + d * 0.4);
+  if (type === 'location_hub') return Math.min(B * 2.6, B * 1.3 + d * 0.3);
+  if (type === 'topic_hub' || type === 'book_hub' || type === 'source_hub') return Math.min(B * 2.8, B * 1.4 + d * 0.3);
+  return Math.min(B * 1.7, B * 0.8 + d * 1.1);
+}
+
+/* ---------- the graph ---------- */
+let nodes = [], links = [], byId = new Map(), dataVersion = '';
+const pairKey = (a, b) => (String(a) < String(b) ? a + '~' + b : b + '~' + a);
+let linkKeys = new Map();
+
+function relink() {              // rebuild everything that is derived from nodes + links
+  byId = new Map(nodes.map((n) => [n.id, n]));
+  linkKeys = new Map();
+  for (const n of nodes) { n.links = []; n.anchorLinks = 0; }
+  links = links.filter((l) => {
+    const k = pairKey(l.s.id, l.t.id);
+    if (byId.get(l.s.id) !== l.s || byId.get(l.t.id) !== l.t || linkKeys.has(k)) return false;
+    linkKeys.set(k, l);
+    l.anchor = l.s.type === 'anchor' || l.t.type === 'anchor';
+    l.s.links.push(l); l.t.links.push(l);
+    if (l.s.type === 'anchor') l.t.anchorLinks++;
+    if (l.t.type === 'anchor') l.s.anchorLinks++;
+    return true;
+  });
+  for (const n of nodes) n.val = nodeSize(n.type, n.links.length);
+  nodes.sort((a, b) => (a.type === 'anchor') - (b.type === 'anchor')); // anchors draw on top
+  buildGrid(); updateCounts(); view.touch();
+}
+function unpack(raw) {
+  dataVersion = raw.v;
+  nodes = raw.n.map(([id, t, title, year, poster, slot, x, y, pop, vote, star, budget, extra]) => {
+    const type = raw.types[t];
+    return { id, type, title, year, poster, slot, x, y, pop, vote, star, budget, links: [],
+      date: type === 'anchor' ? extra || '' : '', role: type === 'person' ? extra || '' : '', author: type === 'book_hub' ? extra || '' : '' };
+  });
+  links = [];
+  for (let i = 0; i < raw.l.length; i += 3) links.push({ s: nodes[raw.l[i]], t: nodes[raw.l[i + 1]], r: raw.reasons[raw.l[i + 2]] });
+  relink();
+}
+
+/* ---------- pictures: one sprite sheet first, sharper posters when you get close ---------- */
+const SPRITE = { w: 20, h: 30, cols: 60, img: null };
+const pics = new Map();
+let picLoads = 0;
+function picture(n, size) {
+  const key = size + n.poster, hit = pics.get(key);
+  if (hit) { pics.delete(key); pics.set(key, hit); return hit.complete && hit.naturalWidth ? hit : null; }
+  if (picLoads >= 12) return null;      // a few at a time; the next frame asks again
+  const img = new Image();
+  picLoads++;
+  img.decoding = 'async';
+  img.onload = img.onerror = () => { picLoads--; view.touch(); };
+  img.src = `https://image.tmdb.org/t/p/${size}/${n.poster}.jpg`;
+  pics.set(key, img);
+  if (pics.size > 500) pics.delete(pics.keys().next().value);
+  return null;
+}
+
+/* ---------- camera + canvas ---------- */
+const canvas = $('galaxy'), ctx = canvas.getContext('2d', { alpha: false });
+const dotsCanvas = $('dots'), dtx = dotsCanvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const cam = { x: 0, y: 0, k: 0.05 };
+const MIN_K = 0.012, MAX_K = 9;
+const toScreen = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
+const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
+
+const view = {
+  dirty: true, anim: null, unfold: 1,
+  touch() { this.dirty = true; wake(); },
+  fly(x, y, k, ms = 700) {
+    k = Math.min(MAX_K, Math.max(MIN_K, k));
+    if (calm.matches || document.hidden) ms = 0;
+    if (!ms) { Object.assign(cam, { x, y, k }); this.anim = null; this.touch(); return; }
+    this.anim = { from: { ...cam }, to: { x, y, k }, t0: performance.now(), ms };
+    wake();
+  },
+  fit(list, pad = 60, ms = 700) {
+    if (!list.length) return;
+    const q = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
+    const xs = list.map((n) => n.x).sort((a, b) => a - b), ys = list.map((n) => n.y).sort((a, b) => a - b);
+    const p = list.length > 200 ? 0.005 : 0;         // ignore the few farthest stragglers
+    const x0 = q(xs, p), x1 = q(xs, 1 - p), y0 = q(ys, p), y1 = q(ys, 1 - p);
+    const L = W > 900 && !document.body.classList.contains('legend-collapsed') ? 290 : 0, T = W > 768 ? 96 : 84;
+    const k = Math.min(3, (W - L - pad * 2) / Math.max(120, x1 - x0), (H - T - pad * 2) / Math.max(120, y1 - y0));
+    this.fly((x0 + x1) / 2 - L / 2 / k, (y0 + y1) / 2 - T / 2 / k, k, ms);
+  },
+};
+
+/* On-screen half-sizes. Far away, nodes stop shrinking so the galaxy stays readable. */
+function halfSize(n) {
+  if (n.type === 'person') { const r = Math.max(n.val * 1.35 * cam.k, touch ? 1.6 : 1.9); return [r, r]; }
+  if (!isFilm(n)) { const r = Math.max(n.val * 1.4 * cam.k, 3.2); return [r, r]; }
+  const h = Math.max(n.val * 1.425 * cam.k, n.type === 'anchor' ? 13 : 4.8);
+  return [h / 1.5, h];
+}
+
+const hiddenTiers = new Set(), hiddenReasons = new Set();
+const shown = (n) => !hiddenTiers.has(n.type);
+const linkShown = (l) => !hiddenReasons.has(l.r) && shown(l.s) && shown(l.t);
+
+let hover = null, near = new Set(), path = null, glow = null, linkFirst = null;
+const lit = (n) => (path ? path.nodes.has(n) : hover ? n === hover || near.has(n) : true);
+
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#080c14';
+  ctx.fillRect(0, 0, W, H);
+  const k = cam.k, u = view.unfold, ox = W / 2 - cam.x * k, oy = H / 2 - cam.y * k;
+  for (const n of nodes) { n.sx = n.x * u * k + ox; n.sy = n.y * u * k + oy; }
+
+  /* links, batched by colour so thousands cost a handful of strokes */
+  const batch = new Map();
+  const focus = path || hover, quiet = focus && links.length > 6000;   // on a big map the unlit lines are invisible anyway
+  /* while the map moves, a quarter of the faint lines stand in for all of them; the full picture returns when it stops */
+  const camKey = cam.x + '|' + cam.y + '|' + cam.k, fast = links.length > 6000 && !focus && camKey !== view.camKey && u === 1;
+  view.camKey = camKey;
+  if (fast) { clearTimeout(view.settle); view.settle = setTimeout(() => view.touch(), 130); }
+  let odd = 0;
+  for (const l of quiet ? (path ? path.links : hover.links) : links) {
+    if (fast && !l.anchor && ++odd % 4) continue;
+    if (!linkShown(l)) continue;
+    const { sx: x1, sy: y1 } = l.s, { sx: x2, sy: y2 } = l.t;
+    if ((x1 < 0 && x2 < 0) || (x1 > W && x2 > W) || (y1 < 0 && y2 < 0) || (y1 > H && y2 > H)) continue;
+    const on = path ? path.links.has(l) : hover ? l.s === hover || l.t === hover : false;
+    const key = l.r + (focus ? (on ? '|on' : '|off') : l.anchor ? '|a' : '|n');
+    let p = batch.get(key);
+    if (!p) batch.set(key, p = new Path2D());
+    p.moveTo(x1, y1); p.lineTo(x2, y2);
+  }
+  const thin = Math.min(1, Math.sqrt(8000 / links.length) + Math.max(0, k - 0.1) * 1.5);      // a dense map needs quieter lines from afar
+  const STYLE = { on: [1, path ? 4 : 3], off: [0.05 * thin, 0.4], a: [0.42, 1.1], n: [0.15 * thin * (fast ? 1.8 : 1), 0.6] };
+  for (const pass of ['off', 'n', 'a', 'on']) for (const [key, p] of batch) {
+    const [r, s] = key.split('|');
+    if (s !== pass) continue;
+    ctx.globalAlpha = STYLE[s][0] * u; ctx.lineWidth = STYLE[s][1]; ctx.strokeStyle = REASON[r].color;
+    ctx.stroke(p);
+  }
+
+  /* nodes */
+  const labels = [];
+  let waiting = false;
+  /* tiny dots share one path per color, which is far cheaper than thousands of single strokes */
+  const dots = new Map();
+  const share = (m, c, a) => { const k = c + '|' + a; let p = m.get(k); if (!p) m.set(k, p = new Path2D()); return p; };
+  const flush = () => {
+    for (const [k, p] of dots) { const [c, a] = k.split('|'); ctx.globalAlpha = +a; ctx.fillStyle = c; ctx.fill(p); }
+    dots.clear(); ctx.globalAlpha = 1;
+  };
+  const paint = (n) => {
+    if (!shown(n)) return;
+    const [hw, hh] = halfSize(n), x = n.sx, y = n.sy;
+    if (x + hw < -20 || x - hw > W + 20 || y + hh < -20 || y - hh > H + 40) return;
+    const strong = n === hover || n === glow || n === linkFirst, c = n === linkFirst ? '#38bdf8' : TIER[n.type].color;
+    const a = lit(n) || strong ? 1 : 0.16;
+    ctx.globalAlpha = a;
+    if ((n.type === 'anchor' && a === 1) || strong) {
+      const g = Math.min(hh * (strong ? 2.6 : 2.1), hh + (strong ? 46 : 26));
+      const gr = ctx.createRadialGradient(x, y, hh * 0.5, x, y, g);
+      gr.addColorStop(0, c + (strong ? '88' : '4d')); gr.addColorStop(1, c + '00');
+      ctx.fillStyle = gr; ctx.fillRect(x - g, y - g, g * 2, g * 2);
+    }
+    if (n.type === 'person') {
+      if (hw < 5) { const p = share(dots, c, a); p.moveTo(x + hw * 0.85, y); p.arc(x, y, hw * 0.85, 0, 7); }
+      else { ctx.save(); ctx.beginPath(); ctx.arc(x, y, hw, 0, 7); ctx.clip(); face(n, x, y, hw, hw * 1.5, c); ctx.restore();
+        ctx.beginPath(); ctx.arc(x, y, hw, 0, 7); outline(c, n === hover ? 2.6 : Math.min(2, 0.8 + hw * 0.03)); }
+    } else if (isFilm(n)) {
+      if (hh < 7) { ctx.fillStyle = c; ctx.fillRect(x - hw - 0.4, y - hh - 0.4, hw * 2 + 0.8, hh * 2 + 0.8); face(n, x, y, hw - 0.3, hh - 0.3, c); }
+      else { const r = Math.min(8, hw * 0.24);
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x - hw, y - hh, hw * 2, hh * 2, r); ctx.clip(); face(n, x, y, hw, hh, c); ctx.restore();
+        ctx.beginPath(); ctx.roundRect(x - hw, y - hh, hw * 2, hh * 2, r); outline(c, strong ? 2.8 : n.type === 'anchor' ? 2.2 : 1.4); }
+    } else hub(n, x, y, hw, c);
+    ctx.globalAlpha = 1;
+
+    const big = hh > (isFilm(n) ? 26 : 15);
+    if (strong || big || (n.type === 'anchor' && a === 1) || (focus && a === 1 && (path || near.size < 32)))
+      labels.push([n, x, y + hh + 4, strong ? 0 : path && a === 1 ? 1 : n.type === 'anchor' ? 2 : big ? 3 : 4, a]);
+  };
+  const face = (n, x, y, hw, hh, c) => {
+    const px = hh * 2 * DPR;
+    let img = null;
+    if (n.poster && px > 46 && !view.anim) {
+      img = picture(n, px > 330 ? 'w342' : px > 150 ? 'w185' : 'w92') || (px > 150 && picture(n, 'w92'));
+      if (!img && picLoads >= 12) waiting = true;
+    } else if (n.poster && px > 46) img = [...['w342', 'w185', 'w92']].map((s) => pics.get(s + n.poster)).find((i) => i?.complete && i.naturalWidth);
+    if (img) { ctx.drawImage(img, x - hw, y - hh, hw * 2, hh * 2); return; }
+    if (n.slot >= 0 && SPRITE.img) {
+      ctx.drawImage(SPRITE.img, (n.slot % SPRITE.cols) * SPRITE.w, Math.floor(n.slot / SPRITE.cols) * SPRITE.h, SPRITE.w, SPRITE.h, x - hw, y - hh, hw * 2, hh * 2);
+      return;
+    }
+    ctx.fillStyle = hh < 7 ? c + '77' : '#111827'; ctx.fillRect(x - hw, y - hh, hw * 2, hh * 2);
+    if (hh >= 9) { ctx.fillStyle = c; ctx.font = `${Math.round(hw * 0.8)}px "DM Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.title.split(' ').slice(0, 2).map((t) => t[0]).join(''), x, y); }
+  };
+  const outline = (c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); };
+  const hub = (n, x, y, r, c) => {
+    ctx.beginPath();
+    if (n.type === 'location_hub') { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); }
+    else if (n.type === 'topic_hub') { for (let i = 0; i < 6; i++) { const q = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(x + r * Math.cos(q), y + r * Math.sin(q)); } ctx.closePath(); }
+    else if (n.type === 'source_hub') ctx.arc(x, y, r, 0, 7);
+    else if (n.type === 'book_hub') ctx.roundRect(x - r * 0.85, y - r * 1.05, r * 1.7, r * 2.1, Math.min(4, r * 0.2));
+    else ctx.roundRect(x - r, y - r, r * 2, r * 2, Math.min(5, r * 0.25));
+    ctx.fillStyle = '#080c14'; ctx.fill(); ctx.fillStyle = c + '2e'; ctx.fill();
+    outline(c, n === hover ? 2.4 : 1.3);
+    if (r < 9) return;
+    ctx.fillStyle = c; ctx.font = `${Math.round(r * 0.8)}px "DM Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText({ location_hub: '◆', topic_hub: '#', book_hub: '¶', source_hub: '❡', franchise_hub: '▣' }[n.type], x, y + 1);
+  };
+  const late = [];
+  for (const n of nodes) {
+    if (n.type === 'anchor' && dots.size) flush();
+    if (focus && lit(n)) late.push(n); else paint(n);
+  }
+  flush();
+  for (const n of late) if (n !== hover) paint(n);
+  flush();
+  if (hover && (!path || path.nodes.has(hover))) paint(hover);
+  flush();
+
+  /* labels never sit on top of each other: the most important ones win */
+  if (u === 1) {
+    labels.sort((a, b) => a[3] - b[3] || b[0].links.length - a[0].links.length);
+    const taken = [];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+    for (const [n, x, y, pri, a] of labels) {
+      const fs = pri === 0 ? 13 : 11, t = n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title;
+      const w = t.length * fs * 0.61 / 2 + 3, box = [x - w, y - 1, x + w, y + fs + 2];
+      if (pri && taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      taken.push(box);
+      ctx.globalAlpha = a; ctx.font = `${pri === 0 ? 500 : 400} ${fs}px "DM Mono", monospace`;
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,20,0.85)'; ctx.strokeText(t, x, y);
+      ctx.fillStyle = n.type === 'anchor' || n === glow ? '#fcd34d' : n.type === 'person' ? '#fbbf24' : '#e2e8f0'; ctx.fillText(t, x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (waiting) setTimeout(() => view.touch(), 120);
+}
+
+/* ---------- moving dots: recommendation flow out of the anchors ---------- */
+let dotsOn = false;
+function drawDots(t) {
+  dtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  dtx.clearRect(0, 0, W, H);
+  dotsOn = false;
+  if (calm.matches || view.unfold < 1 || blocked()) return;
+  const set = path ? path.links : hover ? hover.links : null;
+  const r = set ? 2.2 : cam.k < 0.1 ? 1 : 1.5, count = set ? 3 : 2;
+  for (const l of set || links) {
+    if (!set && !l.anchor || !linkShown(l)) continue;
+    const a = l.t.type === 'anchor' && l.s.type !== 'anchor' ? l.t : l.s, b = a === l.s ? l.t : l.s;
+    if ((a.sx < 0 && b.sx < 0) || (a.sx > W && b.sx > W) || (a.sy < 0 && b.sy < 0) || (a.sy > H && b.sy > H)) continue;
+    dotsOn = true;
+    dtx.fillStyle = REASON[l.r].color;
+    for (let i = 0; i < count; i++) {
+      const f = ((t / 4200 + i / count + (l.phase ??= Math.random())) % 1), x = a.sx + (b.sx - a.sx) * f, y = a.sy + (b.sy - a.sy) * f;
+      dtx.globalAlpha = Math.min(1, Math.min(f, 1 - f) * 8) * (set ? 1 : 0.8);
+      dtx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
+}
+
+/* ---------- one loop, asleep whenever nothing moves ---------- */
+let raf = 0, lastDots = 0;
+function wake() { if (!raf && !document.hidden) raf = requestAnimationFrame(loop); }
+function loop(t) {
+  raf = 0;
+  let more = false;
+  if (view.anim) {
+    const { from, to, t0, ms } = view.anim, p = Math.min(1, Math.max(0, (t - t0) / ms)), e = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+    cam.k = from.k * (to.k / from.k) ** e;
+    const g = Math.abs(to.k - from.k) < 1e-6 ? e : (1 / from.k - 1 / cam.k) / (1 / from.k - 1 / to.k); // keeps the target steady while zooming
+    cam.x = from.x + (to.x - from.x) * g; cam.y = from.y + (to.y - from.y) * g;
+    if (p >= 1) { Object.assign(cam, to); view.anim = null; }
+    view.dirty = true; more = true;
+  }
+  if (view.unfold < 1) {
+    view.t0 ??= t;
+    const p = Math.min(1, (t - view.t0) / 900);
+    view.unfold = p >= 1 ? 1 : 0.35 + 0.65 * (1 - (1 - p) ** 3);
+    view.dirty = true; more = true;
+  }
+  if (keys.size && !blocked()) { pan(); more = true; }
+  if (view.dirty) { view.dirty = false; draw(); lastDots = 0; }
+  if (t - lastDots > 32) { drawDots(t); lastDots = t; }
+  if (more || dotsOn || view.dirty) wake();
+}
+document.addEventListener('visibilitychange', wake);
+
+function resize() {
+  const first = !W, cx = cam.x, cy = cam.y;
+  W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+  for (const c of [canvas, dotsCanvas]) { c.width = W * DPR; c.height = H * DPR; }
+  if (!first) { cam.x = cx; cam.y = cy; }
+  view.touch();
+}
+addEventListener('resize', resize);
+
+/* ---------- finding what is under the pointer ---------- */
+let grid = new Map();
+const CELL = 400;
+function buildGrid() {
+  grid = new Map();
+  for (const n of nodes) { const k = Math.floor(n.x / CELL) + ',' + Math.floor(n.y / CELL); (grid.get(k) || grid.set(k, []).get(k)).push(n); }
+}
+function hit(sx, sy, slack = touch ? 9 : 2) {
+  const [wx, wy] = toWorld(sx, sy), reach = Math.max(80, (16 + slack) / cam.k);
+  let best = null, bd = Infinity;
+  for (let gx = Math.floor((wx - reach) / CELL); gx <= Math.floor((wx + reach) / CELL); gx++)
+    for (let gy = Math.floor((wy - reach) / CELL); gy <= Math.floor((wy + reach) / CELL); gy++)
+      for (const n of grid.get(gx + ',' + gy) || []) {
+        if (!shown(n)) continue;
+        const [hw, hh] = halfSize(n), [x, y] = toScreen(n.x, n.y), dx = Math.max(0, Math.abs(sx - x) - hw), dy = Math.max(0, Math.abs(sy - y) - hh);
+        const d = Math.hypot(dx, dy);
+        if (d > slack) continue;
+        const score = d * 100 + Math.hypot(sx - x, sy - y) - (n.type === 'anchor' ? 6 : 0);
+        if (score < bd) { bd = score; best = n; }
+      }
+  return best;
+}
+function hitLink(sx, sy) {
+  let best = null, bd = 9;
+  for (const l of links) {
+    if (!linkShown(l)) continue;
+    const { sx: x1, sy: y1 } = l.s, dx = l.t.sx - x1, dy = l.t.sy - y1, q = Math.max(0, Math.min(1, ((sx - x1) * dx + (sy - y1) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(sx - x1 - dx * q, sy - y1 - dy * q);
+    if (d < bd) { bd = d; best = l; }
+  }
+  return best;
+}
+function setHover(n) {
+  if (n === hover) return;
+  hover = n; near = new Set();
+  if (n) for (const l of n.links) if (linkShown(l)) near.add(l.s === n ? l.t : l.s);
+  if (jump && jump.node !== n) endJump();
+  canvas.style.cursor = n ? 'pointer' : (editMode ? 'crosshair' : 'grab');
+  hoverCard(n);
+  view.touch();
+}
+function hoverCard(n) {
+  const hc = $('hoverCard');
+  $('zHint').style.display = n && !jump && !touch ? 'block' : 'none';
+  if (!n) { hc.style.display = 'none'; return; }
+  hc.classList.toggle('atTop', touch && n.sy > H / 2);      // on a phone, keep clear of the finger
+  const films = `${n.links.length} film${n.links.length === 1 ? '' : 's'}`;
+  $('hcTitle').textContent = n.title;
+  $('hcYear').textContent = isFilm(n) ? n.year || 'TBA' : '';
+  let s;
+  if (isFilm(n)) { const c = vodCost(n); s = `${TIER[n.type].label} · ${n.links.length} link${n.links.length === 1 ? '' : 's'} · ★${n.star ? n.star.toFixed(1) : '—'} · ${c.mode === 'theatrical' ? 'theatrical window, not for sale' : 'est. ' + c.text}`; }
+  else s = `${TIER[n.type].label}${n.author ? ' · ' + n.author : ''} · ${films}${n.type === 'person' ? ' · ' + roleOf(n) : ''}`;
+  $('hcSub').textContent = s; $('hcSub').style.color = TIER[n.type].color;
+  hc.style.display = 'block';
+}
+
+/* ---------- pointer: drag the map, wheel or pinch to zoom, click to open ---------- */
+const fingers = new Map();
+let moved = 0, pinch = null, start = null, held = false, holdTimer = 0;
+function zoomAt(sx, sy, k) {
+  k = Math.min(MAX_K, Math.max(MIN_K, k));
+  const [wx, wy] = toWorld(sx, sy);
+  view.anim = null; cam.k = k; cam.x = wx - (sx - W / 2) / k; cam.y = wy - (sy - H / 2) / k;
+  view.touch();
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  canvas.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  clearTimeout(holdTimer); held = false;
+  if (fingers.size === 1) {
+    moved = 0; start = [e.clientX, e.clientY];
+    if (e.pointerType !== 'mouse') holdTimer = setTimeout(hold, 380);
+  } else moved = 99;
+  view.anim = null; pinch = null;
+  document.activeElement?.blur?.();
+});
+canvas.addEventListener('pointermove', (e) => {
+  const was = fingers.get(e.pointerId);
+  if (!was) { if (e.pointerType === 'mouse') setHover(hit(e.clientX, e.clientY)); return; }
+  const now = [e.clientX, e.clientY];
+  fingers.set(e.pointerId, now);
+  if (fingers.size === 1) {
+    if (held) { const n = hit(now[0], now[1]); if (n) setHover(n); return; }       // keep holding and slide to scan
+    const dx = now[0] - was[0], dy = now[1] - was[1];
+    moved = Math.max(moved, Math.hypot(now[0] - start[0], now[1] - start[1]));
+    if (moved < (e.pointerType === 'mouse' ? 4 : 9)) return;                         // a resting finger always trembles a little
+    clearTimeout(holdTimer);
+    canvas.style.cursor = 'grabbing';
+    cam.x -= dx / cam.k; cam.y -= dy / cam.k; view.touch();
+  } else if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (pinch) { cam.x -= (m[0] - pinch.m[0]) / cam.k; cam.y -= (m[1] - pinch.m[1]) / cam.k; zoomAt(m[0], m[1], cam.k * d / pinch.d); }
+    pinch = { d, m };
+  }
+});
+/* touch: press and hold does what hovering does with a mouse. The connections stay lit after the finger lifts, until a tap on empty space */
+function hold() {
+  const n = fingers.size === 1 && hit(start[0], start[1], 16);
+  if (!n) return;
+  held = true;
+  setHover(n);
+  navigator.vibrate?.(12);
+  $('zHint').style.display = 'none'; store.set('mbf_hold_known', '1');
+}
+canvas.addEventListener('contextmenu', (e) => { if (fingers.size || e.pointerType === 'touch') e.preventDefault(); });
+function release(e) {
+  if (!fingers.delete(e.pointerId)) return;
+  pinch = null; clearTimeout(holdTimer);
+  if (held) { if (!fingers.size) held = false; return; }
+  canvas.style.cursor = hover ? 'pointer' : 'grab';
+  if (e.type === 'pointerup' && !fingers.size && moved < (e.pointerType === 'mouse' ? 4 : 9)) click(e.clientX, e.clientY);
+}
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('pointerleave', (e) => { if (!fingers.size && e.pointerType === 'mouse') setHover(null); });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, cam.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : e.ctrlKey ? 0.01 : 0.0016)));
+}, { passive: false });
+canvas.addEventListener('dblclick', (e) => { if (!hit(e.clientX, e.clientY)) { const [x, y] = toWorld(e.clientX, e.clientY); view.fly(x, y, cam.k * 2.2, 350); } });
+function click(x, y) {
+  const n = hit(x, y);
+  if (editMode && Editor.click(n, n ? null : hitLink(x, y))) return;
+  if (n) openCard(n); else setHover(null);
+}
+$('zoomIn').onclick = () => view.fly(cam.x, cam.y, cam.k * 1.8, 250);
+$('zoomOut').onclick = () => view.fly(cam.x, cam.y, cam.k / 1.8, 250);
+$('zoomFit').onclick = () => view.fit(nodes, 30);
+
+/* ---------- keyboard ---------- */
+const keys = new Set();
+const MOVES = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
+const LATIN = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyF: 'f', KeyZ: 'z', KeyX: 'x', KeyC: 'c' }; // works on a Hebrew layout too
+const blocked = () => !!document.querySelector('.overlay.open, #visitorGate.open');
+function pan() { for (const k of keys) { cam.x += MOVES[k][0] * 13 / cam.k; cam.y += MOVES[k][1] * 13 / cam.k; } view.dirty = true; }
+let jump = null;
+function endJump() { jump = null; $('cHint').style.display = 'none'; }
+function showJump() {
+  const { all, page } = jump, pages = Math.ceil(all.length / 9);
+  $('cHint').innerHTML = `<b>Jump to a link</b> — press a number${pages > 1 ? ` &nbsp;·&nbsp; set ${page + 1}/${pages} <span class="ck">+</span>/<span class="ck">−</span>` : ''}:<br>` +
+    all.slice(page * 9, page * 9 + 9).map((x, i) => `<span class="ci">${i + 1}</span> ${esc(x.n.title)} <em>(${esc(REASON[x.r].label)})</em>`).join('<br>');
+  $('cHint').style.display = 'block'; $('zHint').style.display = 'none';
+}
+const neighbours = (n) => n.links.filter(linkShown).map((l) => ({ n: l.s === n ? l.t : l.s, r: l.r }))
+  .sort((a, b) => RANK[a.r] - RANK[b.r] || b.n.links.length - a.n.links.length);
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeOverlays(); clearPath(); return; }
+  if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && e.target.tagName !== 'BUTTON' || e.metaKey || e.ctrlKey || e.altKey || blocked()) return;
+  const k = LATIN[e.code] || e.key.toLowerCase();
+  if (MOVES[k]) { keys.add(k); view.anim = null; wake(); }
+  else if (k === 'f') view.fit(nodes, 30);
+  else if (k === 'z') view.fly(hover ? hover.x : cam.x, hover ? hover.y : cam.y, cam.k * 1.7, 350);
+  else if (k === 'x') view.fly(cam.x, cam.y, cam.k / 1.7, 350);
+  else if (k === 'c' && hover) { jump = { node: hover, all: neighbours(hover), page: 0 }; jump.all.length ? showJump() : endJump(); }
+  else if (jump && (k === '+' || k === '=')) { jump.page = Math.min(Math.ceil(jump.all.length / 9) - 1, jump.page + 1); showJump(); }
+  else if (jump && (k === '-' || k === '_')) { jump.page = Math.max(0, jump.page - 1); showJump(); }
+  else if (jump && /^[1-9]$/.test(k)) { const x = jump.all[jump.page * 9 + +k - 1]; if (x) { endJump(); flyTo(x.n); } }
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', (e) => keys.delete(LATIN[e.code] || e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+
+/* ---------- search + shortest path ---------- */
+const flat = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").toLowerCase();
+function find(q, n = 9) {
+  q = flat(q.trim());
+  if (!q) return [];
+  const out = [];
+  for (const x of nodes) {
+    const t = x.flat ??= flat(x.title), i = t.indexOf(q);
+    if (i < 0) continue;
+    out.push([t === q ? 0 : i === 0 || (i === 4 && t.startsWith('the ')) ? 1 : /[^a-z0-9]/.test(t[i - 1]) ? 2 : 3, x]);
+  }
+  return out.sort((a, b) => a[0] - b[0] || (b[1].type === 'anchor') - (a[1].type === 'anchor') || b[1].links.length - a[1].links.length).slice(0, n).map((o) => o[1]);
+}
+function flyTo(n) {
+  glow = n;
+  view.fly(n.x, n.y, 2.6);
+  clearTimeout(flyTo.h); flyTo.h = setTimeout(() => { glow = null; view.touch(); }, 4000);
+}
+let pathMode = false;
+const vsBox = $('vsResults');
+let vsList = [], vsAt = 0, vsPick = null;
+function suggest(input, pick) {
+  vsList = find(input.value); vsAt = 0; vsPick = pick;
+  vsBox.style.top = input.offsetTop + input.offsetHeight + 'px';
+  if (!input.value.trim()) { vsBox.classList.remove('open'); return; }
+  vsBox.innerHTML = vsList.length ? vsList.map((n, i) => `<div class="vsItem${i ? '' : ' at'}" data-i="${i}"><span>${esc(n.title)}</span><span class="yr">${esc(kindOf(n))}</span></div>`).join('')
+    : '<div class="vsItem none"><span>No match in the network</span></div>';
+  vsBox.classList.add('open');
+}
+vsBox.addEventListener('pointerdown', (e) => { const el = e.target.closest('[data-i]'); if (el) { e.preventDefault(); choose(+el.dataset.i); } });
+function choose(i) { const n = vsList[i]; vsBox.classList.remove('open'); if (n) vsPick(n); }
+for (const id of ['vsInput', 'vsPathB']) {
+  const el = $(id);
+  const pick = (n) => { el.value = n.title; el.node = n; if (id === 'vsInput' && !pathMode) { el.blur(); flyTo(n); } else if (id === 'vsInput') $('vsPathB').focus(); else { el.blur(); tracePath(); } };
+  el.addEventListener('input', () => { el.node = null; suggest(el, pick); });
+  el.addEventListener('blur', () => setTimeout(() => vsBox.classList.remove('open'), 120));
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { if (vsBox.classList.contains('open')) choose(vsAt); else if (pathMode) tracePath(); }
+    else if (e.key === 'Escape') { vsBox.classList.remove('open'); el.blur(); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && vsList.length) {
+      e.preventDefault(); vsAt = (vsAt + (e.key === 'ArrowDown' ? 1 : -1) + vsList.length) % vsList.length;
+      vsBox.querySelectorAll('.vsItem').forEach((x, i) => x.classList.toggle('at', i === vsAt));
+    }
+  });
+}
+function shortestPath(a, b) {        // never routes through topic or location hubs
+  const skip = (n) => n.type === 'topic_hub' || n.type === 'location_hub', prev = new Map([[a, null]]), q = [a];
+  for (let i = 0; i < q.length && !prev.has(b); i++) for (const l of q[i].links) {
+    const o = l.s === q[i] ? l.t : l.s;
+    if (!prev.has(o) && !skip(o)) { prev.set(o, l); q.push(o); }
+  }
+  if (!prev.has(b)) return null;
+  const seq = [b], ls = [];
+  for (let n = b; n !== a;) { const l = prev.get(n); ls.unshift(l); n = l.s === n ? l.t : l.s; seq.unshift(n); }
+  return { seq, nodes: new Set(seq), links: new Set(ls) };
+}
+function tracePath() {
+  const get = (el) => el.node || find(el.value, 1)[0], a = get($('vsInput')), b = get($('vsPathB')), msg = $('vsPathMsg'), hop = (n) => `<span class="hop">${esc(n.title)}</span>`;
+  if (!a || !b) { msg.textContent = 'Type two entities that exist in the graph.'; return; }
+  if (a === b) { msg.textContent = 'Pick two different entities.'; return; }
+  const bad = [a, b].find((n) => n.type === 'topic_hub' || n.type === 'location_hub');
+  if (bad) { msg.innerHTML = `${hop(bad)} is a ${bad.type === 'topic_hub' ? 'topic' : 'location'} hub, so it can't be a path endpoint. Pick a film, person, or franchise.`; return; }
+  const res = shortestPath(a, b);
+  if (!res) { msg.innerHTML = `${hop(a)} and ${hop(b)} aren't connected.`; return; }
+  path = res; setHover(null);
+  msg.innerHTML = `${res.links.size} hop${res.links.size === 1 ? '' : 's'}: ${res.seq.map(hop).join(' → ')}`;
+  view.fit(res.seq, Math.min(W, H) * 0.24, 900);
+}
+function clearPath() { path = null; $('vsPathMsg').textContent = ''; view.touch(); }
+$('vsModeBtn').onclick = () => {
+  pathMode = !pathMode;
+  $('vsPathBox').classList.toggle('open', pathMode); $('vsModeBtn').classList.toggle('on', pathMode); $('vsModeTip').classList.remove('show');
+  $('vsInput').placeholder = pathMode ? 'First entity…' : 'Find a film or person…';
+  if (!pathMode) clearPath();
+  $('vsInput').focus();
+};
+if (!touch) { $('vsModeBtn').onmouseenter = () => $('vsModeTip').classList.add('show'); $('vsModeBtn').onmouseleave = () => $('vsModeTip').classList.remove('show'); }
+$('vsPathGo').onclick = tracePath;
+$('vsPathClear').onclick = () => { clearPath(); $('vsPathB').value = ''; $('vsPathB').node = null; };
+
+/* ---------- the ledger ---------- */
+let details = null, detailsWait = null;
+const loadDetails = () => (detailsWait ??= fetch(FILES.details).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => (details = d)).catch(() => { detailsWait = null; return {}; }));
+let cardNode = null;
+const RIDES = 6;
+
+/** For an anchor: affordable titles that ride its hype, one shared person, franchise or theme away. */
+function ridesFor(a) {
+  const W8 = { director: 5, franchise: 5, screenwriter: 3.5, cast: 3, producer: 1.6, composer: 1.6, cinematographer: 1.6, topic: 2.5, algo: 4, location: 1, book: 0, topical: 3, source: 3.5 }, seen = new Map();
+  const add = (f, s, via) => { if (f === a || !isFilm(f) || f.type === 'anchor') return; const c = seen.get(f); if (c) { c.score += s; if (s > c.best) { c.best = s; c.via = via; } } else seen.set(f, { f, score: s, best: s, via }); };
+  for (const { n: m, r } of neighbours(a)) {
+    if (isFilm(m)) { add(m, 8, REASON[r].label.toLowerCase()); continue; }
+    for (const { n: f, r: r2 } of neighbours(m)) add(f, Math.min(W8[r], W8[r2]) + 0.4 * Math.max(W8[r], W8[r2]), m.title + (m.type === 'franchise_hub' ? ' franchise' : m.type === 'topic_hub' ? ' theme' : m.type === 'location_hub' ? ' setting' : ''));
+  }
+  return [...seen.values()].map((x) => ({ ...x, cost: vodCost(x.f) }))
+    .map((x) => ({ ...x, rank: x.score * (0.35 + x.f.vote / 10) / Math.sqrt(x.cost.value / 10000) })).sort((x, y) => y.rank - x.rank)
+    .filter(function (x) { this[x.via] = (this[x.via] || 0) + 1; return this[x.via] <= 2; }, {}).slice(0, RIDES);   // a mix, not one person's whole filmography
+}
+async function openCard(n) {
+  cardNode = n; setHover(null);
+  const film = isFilm(n), t = TIER[n.type], p = $('modalPoster');
+  p.classList.toggle('has', !!n.poster);
+  p.removeAttribute('src');
+  if (n.poster) { p.src = `https://image.tmdb.org/t/p/w342/${n.poster}.jpg`; p.alt = n.title; }
+  $('modalTier').textContent = t.label; $('modalTier').style.color = t.color;
+  const sub = film ? [n.year || 'TBA'] : [n.type === 'person' ? roleOf(n) : n.author, `${n.links.length} film${n.links.length === 1 ? '' : 's'} in this graph`];
+  const title = (extra = []) => { $('modalTitle').innerHTML = `${esc(n.title)} <span>${sub.concat(extra).filter(Boolean).map(esc).join(' · ')}</span>`; };
+  title();
+  $('modalFacts').style.display = $('costBox').style.display = film ? '' : 'none';
+  $('mImdb').style.display = 'none';
+  $('modalOverview').textContent = details || n.extra ? '' : '…';
+
+  const nb = neighbours(n), groups = new Map();
+  for (const x of nb) (groups.get(x.r) || groups.set(x.r, []).get(x.r)).push(x.n);
+  const chip = (x) => `<button class="chip" data-go="${esc(x.id)}" style="--c:${TIER[x.type].color}">${esc(x.title)}${isFilm(x) && x.year ? ` <i>${x.year}</i>` : ''}</button>`;
+  $('mLinks').innerHTML = [...groups].map(([r, list]) => `<div class="lg"><b style="color:${REASON[r].color}">${esc(REASON[r].label)}</b>${list.slice(0, 40).map(chip).join('')}</div>`).join('');
+
+  const rides = n.type === 'anchor' ? ridesFor(n) : [];
+  $('mRides').style.display = rides.length ? '' : 'none';
+  $('mRidesList').innerHTML = rides.map((x) => `<button class="ride" data-go="${esc(x.f.id)}"><span>${esc(x.f.title)} <i>${x.f.year || ''}</i></span><em>via ${esc(x.via)}</em><b>${esc(x.cost.text)}</b></button>`).join('');
+
+  if (film) {
+    const c = vodCost(n);
+    $('mScores').textContent = `${n.vote.toFixed(1)} / ${n.pop.toFixed(0)}`;
+    $('mGraph').textContent = `${n.links.length} link${n.links.length === 1 ? '' : 's'} · ${n.anchorLinks} anchor link${n.anchorLinks === 1 ? '' : 's'}`;
+    $('mStar').textContent = n.star ? n.star.toFixed(1) + (c.star ? ` → ×${c.star}` : '') : '—';
+    $('mBudget').textContent = n.budget ? money(n.budget) : 'Not reported';
+    $('mInflated').textContent = n.budget && n.year ? money(n.budget * 1.03 ** Math.max(0, TARGET_YEAR - n.year)) : '—';
+    $('mCast').textContent = '—';
+    $('mCost').textContent = c.text; $('mFormula').textContent = c.note;
+  }
+  $('modalRemove').textContent = film ? 'Remove from graph' : `Remove ${t.label.split(' ·')[0].toLowerCase()} from graph`;
+  $('modalOverlay').classList.add('open'); $('modalBody').scrollTop = 0;
+
+  const d = n.extra || (details || await loadDetails())[n.id];
+  if (cardNode !== n) return;
+  $('modalOverview').textContent = d?.[0] || (n.type === 'person' ? 'No biography on file.' : 'No overview on file.');
+  if (film && d) { $('mCast').textContent = d[1]?.length ? d[1].join(', ') : '—'; title([d[3] && 'dir. ' + d[3], d[2]?.join('/')]); }
+  if (n.type === 'person' && d?.[1]) { $('mImdb').href = `https://www.imdb.com/name/${encodeURIComponent(d[1])}/`; $('mImdb').style.display = 'inline-block'; }
+}
+$('modalBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const n = nodes.find((x) => String(x.id) === b.dataset.go); if (!n) return;
+  Object.assign(cam, { x: n.x, y: n.y, k: Math.max(cam.k, 1.2) }); view.touch(); openCard(n);
+});
+$('mShow').onclick = () => { const n = cardNode; closeOverlays(); if (n) { const around = [n, ...neighbours(n).map((x) => x.n)]; glow = n; view.fit(around, Math.min(W, H) * 0.14); setTimeout(() => { if (glow === n) { glow = null; view.touch(); } }, 5000); } };
+function closeOverlays() { document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open')); cardNode = null; wake(); }
+document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) closeOverlays(); }));
+$('aboutBtn').onclick = () => $('aboutOverlay').classList.add('open');
+$('kbdBtn').onclick = () => $('kbdOverlay').classList.add('open');
+
+/* ---------- legend ---------- */
+$('legendList').innerHTML = Object.entries(TIER).map(([k, t]) => `<li data-tier="${k}"><span class="swatch" style="border-color:${t.color};background:${t.color}22"></span>${esc(t.label)}<span class="n" data-tn="${k}"></span></li>`).join('');
+$('legendEdges').innerHTML = Object.entries(REASON).map(([k, r]) => `<li data-reason="${k}"><span class="dash" style="background:${r.color}"></span>${esc(r.label)}<span class="n" data-rn="${k}"></span></li>`).join('');
+function updateCounts() {
+  const c = {};
+  for (const n of nodes) c[n.type] = (c[n.type] || 0) + 1;
+  for (const l of links) c['r' + l.r] = (c['r' + l.r] || 0) + 1;
+  document.querySelectorAll('[data-tn]').forEach((e) => { e.textContent = c[e.dataset.tn] || 0; });
+  document.querySelectorAll('[data-rn]').forEach((e) => { const k = c['r' + e.dataset.rn] || 0; e.textContent = k; e.parentElement.style.display = k ? '' : 'none'; });
+}
+$('legend').addEventListener('click', (e) => {
+  const li = e.target.closest('li'), set = li?.dataset.tier ? hiddenTiers : hiddenReasons, k = li?.dataset.tier || li?.dataset.reason;
+  if (e.target.id === 'edgeReset') { hiddenTiers.clear(); hiddenReasons.clear(); document.querySelectorAll('#legend li.off').forEach((x) => x.classList.remove('off')); }
+  else if (k) li.classList.toggle('off', set.has(k) ? !set.delete(k) : !!set.add(k));
+  $('edgeReset').style.display = hiddenTiers.size || hiddenReasons.size ? 'block' : 'none';
+  setHover(null); view.touch();
+});
+function legendOpen(on, save) { document.body.classList.toggle('legend-collapsed', !on); if (save) store.set('mbf_legend_collapsed', on ? '0' : '1'); }
+{ const pref = store.get('mbf_legend_collapsed'); legendOpen(innerWidth > 768 && (pref ? pref === '0' : innerHeight >= 760)); }
+/* the key never covers the search boxes, whatever the screen height */
+function fitLegend() {
+  if (innerWidth <= 768) { $('legend').style.maxHeight = ''; return; }
+  const free = innerHeight - $('viewerSearch').getBoundingClientRect().bottom - 40;
+  if (free < 150) legendOpen(false); else $('legend').style.maxHeight = free + 'px';
+}
+new ResizeObserver(fitLegend).observe($('viewerSearch')); addEventListener('resize', fitLegend);
+$('legendMin').onclick = () => legendOpen(false, true);
+$('legendToggle').onclick = () => { legendOpen(true, true); fitLegend(); };
+
+/* ---------- shared curation: applied on top of the shipped data ---------- */
+const blank = () => ({ base: dataVersion, added: [], links: [], removed: [], removedLinks: [] });
+let edits = blank(), rev = 0;
+function addNode(a) {
+  if (byId.has(a.id)) return byId.get(a.id);
+  const n = { id: a.id, type: a.type, title: a.title, year: a.year || 0, poster: a.poster || '', slot: -1, x: a.x, y: a.y, pop: a.pop || 0, vote: a.vote || 0, star: a.star || 0,
+    budget: a.budget || 0, date: a.date || '', role: a.role || '', author: '', links: [], extra: a.type === 'person' ? [a.overview, a.imdb] : [a.overview, a.cast, a.countries, a.director] };
+  nodes.push(n); byId.set(n.id, n);
+  return n;
+}
+function applyEdits(e) {
+  const gone = new Set(e.removed), cut = new Set(e.removedLinks.map(([a, b]) => pairKey(a, b)));
+  for (const a of e.added) addNode(a);
+  nodes = nodes.filter((n) => !gone.has(n.id)); byId = new Map(nodes.map((n) => [n.id, n]));
+  const reason = new Map(e.links.map(([a, b, r]) => [pairKey(a, b), r]));
+  links = links.filter((l) => !cut.has(pairKey(l.s.id, l.t.id)));
+  for (const l of links) { const k = pairKey(l.s.id, l.t.id); if (reason.has(k)) { l.r = reason.get(k); reason.delete(k); } }
+  for (const [a, b, r] of e.links) if (reason.has(pairKey(a, b)) && byId.has(a) && byId.has(b)) links.push({ s: byId.get(a), t: byId.get(b), r });
+  relink();
+}
+
+/* The editor's tools are only fetched after a real, server-checked sign-in. */
+let editMode = null, Editor = { click: () => false };
+async function api(url, method = 'GET', body) {
+  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), cache: 'no-store' });
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !d) throw Object.assign(new Error(d?.error || (r.status === 404 ? 'The editing service is not available here.' : r.status === 429 ? 'Too many tries. Wait a minute.' : 'Request failed (' + r.status + ')')), { status: r.status });
+  return d;
+}
+function editorMsg(text, bad) { $('editorMsg').textContent = text; $('editorMsg').className = bad ? 'err' : ''; }
+$('editorToggle').onclick = () => { const on = $('editor').classList.toggle('open'); $('editorToggle').classList.toggle('on', on); if (on && !document.body.classList.contains('editor-authed')) $('edUser').focus(); };
+async function startEditor() {
+  await import(FILES.editor).then((m) => m.start({ $, esc, api, editorMsg, view, find, flyTo, pairKey, relink, addNode, neighbours, closeOverlays, blank, isFilm, REASON, TIER, cam, details: loadDetails,
+    get nodes() { return nodes; }, set nodes(v) { nodes = v; }, get links() { return links; }, set links(v) { links = v; }, get byId() { return byId; }, get linkKeys() { return linkKeys; },
+    get edits() { return edits; }, set edits(v) { edits = v; }, get rev() { return rev; }, set rev(v) { rev = v; }, get cardNode() { return cardNode; }, get version() { return dataVersion; },
+    set editMode(v) { editMode = v; }, get editMode() { return editMode; }, set linkFirst(v) { linkFirst = v; view.touch(); }, get linkFirst() { return linkFirst; }, set Editor(v) { Editor = v; } }));
+  document.body.classList.add('editor-authed');
+  store.set('mbf_was_editor', '1');
+}
+$('editorLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  editorMsg('Checking…');
+  try {
+    await api('/api/session', 'POST', { user: $('edUser').value.trim(), password: $('edPass').value });
+    $('edPass').value = '';
+    await startEditor();
+    editorMsg(`Welcome back, ${$('edUser').value.trim()}. The room is yours.`);
+  } catch (err) { editorMsg(err.message, true); }
+});
+
+/* ---------- visitor sign-in ---------- */
+const VISITOR_KEY = 'mbf_visitor_v1';
+const VISITOR_LOG = 'https://script.google.com/macros/s/AKfycbxSEBfnOpxf2jZhb4Dj08caRgjJjxTGIJIDrHtowrlj8w0T7bBd4-hJsxW_oYHD6Y7v/exec';
+const entered = new Promise((go) => {
+  const g = $('visitorGate');
+  if (store.get(VISITOR_KEY)) { g.remove(); go(); return; }
+  g.classList.add('open'); $('vgFirst').focus();
+  g.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = $('vgFirst').value.trim(), l = $('vgLast').value.trim(), m = $('vgEmail').value.trim();
+    if (!f || !l) { $('vgErr').textContent = 'Please enter your first and last name.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $('vgErr').textContent = 'Please enter a valid email address.'; return; }
+    const rec = { surname: f, lastName: l, email: m, timestamp: new Date().toISOString() };
+    // logged in the background, so nobody waits for Google
+    fetch(VISITOR_LOG, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) }).catch(() => {});
+    store.set(VISITOR_KEY, JSON.stringify({ at: Date.now() }));
+    g.classList.remove('open'); setTimeout(() => g.remove(), 400); document.activeElement?.blur?.(); go();
+  });
+});
+
+/* ---------- start ---------- */
+(async function start() {
+  resize();
+  const curation = fetch('/api/edits').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const sprite = new Image(); sprite.src = FILES.atlas;
+  sprite.decode().then(() => createImageBitmap(sprite)).then((b) => { SPRITE.img = b; view.touch(); }).catch(() => {});
+  try {
+    const r = await GRAPH;
+    if (!r.ok) throw new Error('data ' + r.status);
+    unpack(await r.json());
+  } catch (e) { $('statusText').textContent = 'The network could not be loaded. Please refresh the page.'; $('status').classList.add('bad'); console.error(e); return; }
+  view.fit(nodes, Math.min(W, H) * 0.035, 0);
+  $('status').remove();
+  document.body.classList.add('ready');
+  curation.then((d) => { if (d?.edits?.base === dataVersion) { rev = d.rev; edits = d.edits; if (edits.added.length + edits.links.length + edits.removed.length + edits.removedLinks.length) applyEdits(edits); } else if (d) rev = d.rev; });
+  await entered;
+  if (!calm.matches) { view.unfold = 0.35; view.t0 = undefined; }
+  view.touch();
+  if (touch && !store.get('mbf_hold_known')) {                    // shown until the visitor has tried it once
+    const z = $('zHint'); z.textContent = 'Hold to see connections';
+    setTimeout(() => { if (!hover) z.style.display = 'block'; }, 1200); setTimeout(() => { z.style.display = 'none'; }, 8000);
+  }
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+  idle(() => loadDetails(), { timeout: 4000 });
+  if (store.get('mbf_was_editor')) {
+    const s = await api('/api/session').catch(() => null);
+    if (s?.editor) { await startEditor().catch(() => {}); return; }   // signed-in editors see no ads
+  }
+  setTimeout(() => { const a = document.createElement('script'); a.async = true; a.crossOrigin = 'anonymous';
+    a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963618786590448'; document.head.append(a); }, 2500);
+})();
+</script>
+</body>
+</html>

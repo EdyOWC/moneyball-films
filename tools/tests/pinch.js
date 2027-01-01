@@ -1,0 +1,7 @@
+const {chromium,devices}=require('playwright');(async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>localStorage.setItem('mbf_visitor_v1','{}'));await p.route(u=>!u.href.startsWith('http://localhost:8899'),r=>r.abort());await p.goto('http://localhost:8899/');await p.waitForSelector('body.ready');await p.waitForTimeout(1800);
+const s=await c.newCDPSession(p);const T=(type,...pts)=>s.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
+const go=()=>p.evaluate(()=>{const n=nodes.find(n=>n.title==='Dune: Part Three');Object.assign(cam,{x:n.x,y:n.y,k:.35});view.touch()});const st=()=>p.evaluate(()=>[+cam.k.toFixed(3),hover?.title||null,document.querySelectorAll('.overlay.open').length]);
+await go();await p.waitForTimeout(200);await T('touchStart',[195,332]);await T('touchStart',[195,332],[275,332]);await p.waitForTimeout(500);await T('touchMove',[175,332],[315,332]);await T('touchMove',[155,332],[345,332]);await T('touchEnd');await p.waitForTimeout(200);console.log('pinch',await st());
+await go();await p.waitForTimeout(200);await T('touchStart',[195,332]);await p.waitForTimeout(500);await T('touchStart',[195,332],[275,332]);await T('touchMove',[175,332],[315,332]);await T('touchMove',[155,332],[345,332]);await T('touchEnd');await p.waitForTimeout(200);console.log('hold, then second finger zooms',await st());
+await b.close()})()
